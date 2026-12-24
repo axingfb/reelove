@@ -1,0 +1,104 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200" width="200" height="200">
+  <title>Flowers</title>
+  <style>
+    @media (prefers-reduced-motion: no-preference) {
+      #unfold:target .stems, #unfold:target .blooms { transform-origin: 100px 131px; animation: unfold .64s cubic-bezier(.18,.84,.23,1.25) .24s backwards }
+      #unfold:target .blooms { animation-delay: .35s }
+      #unfold:target .center { transform-origin: 98px 79px; animation: blossom .52s cubic-bezier(.18,.84,.23,1.3) .61s backwards }
+      @keyframes unfold { from { transform: scale(.18,.2) } }
+      @keyframes blossom { from { transform: scale(0) rotate(-40deg) } }
+    }
+  </style>
+  <defs>
+    <linearGradient id="leaf" x1=".3" y1="0" x2=".55" y2="1">
+      <stop stop-color="#bcf593"/><stop offset=".32" stop-color="#54b97c"/><stop offset="1" stop-color="#005849"/>
+    </linearGradient>
+    <linearGradient id="paper" x2=".9" y2=".42">
+      <stop stop-color="#e5945f"/><stop offset=".18" stop-color="#fff3c9"/><stop offset=".58" stop-color="#ffdfae"/><stop offset="1" stop-color="#ffab91"/>
+    </linearGradient>
+    <linearGradient id="ivory" x1=".06" y1=".2" x2=".63" y2="1">
+      <stop stop-color="#fffbeb"/><stop offset=".45" stop-color="#ffdfc4"/><stop offset=".68" stop-color="#ffbae0"/><stop offset="1" stop-color="#dd647e"/>
+    </linearGradient>
+    <linearGradient id="ribbon" x1=".4" y1="0" x2=".55" y2="1">
+      <stop stop-color="#ffc6c8"/><stop offset=".16" stop-color="#ff5e7c"/><stop offset=".42" stop-color="#fb144b"/>
+      <stop offset=".76" stop-color="#b00638"/><stop offset="1" stop-color="#ff7283"/>
+    </linearGradient>
+    <radialGradient id="rose" cx=".35" cy=".25" r=".73">
+      <stop stop-color="#ffe3d6"/><stop offset=".24" stop-color="#ff91ac"/><stop offset=".58" stop-color="#ff3667"/><stop offset=".96" stop-color="#b10040"/><stop offset="1" stop-color="#e41f57"/>
+    </radialGradient>
+    <radialGradient id="petal" cx=".74" cy=".85" r=".79">
+      <stop stop-color="#99002f"/><stop offset=".52" stop-color="#fe1c54"/><stop offset=".86" stop-color="#ff6c87"/><stop offset="1" stop-color="#ffe0ce"/>
+    </radialGradient>
+    <radialGradient id="light" cx=".65" cy=".78" r=".74">
+      <stop stop-color="#ff396e"/><stop offset=".64" stop-color="#ff99b5"/><stop offset="1" stop-color="#fff6e9"/>
+    </radialGradient>
+    <path id="blade" d="M0 0Q-25 -28 0 -54Q23 -28 0 0" fill="url(#leaf)"/>
+    <g id="sprig">
+      <use href="#blade"/>
+      <path d="M0 0L0 -54Q23 -28 0 0" fill="#064f36" opacity=".45"/>
+      <path d="M0 0L0 -47" fill="none" stroke="#bee084" stroke-width="1.2"/>
+    </g>
+    <path id="cup" d="M0 4C-43 7 -24 -32 -9 -24C5 -20 -2 0 0 4"/>
+    <g id="bloom">
+      <circle r="24" fill="#93032f"/>
+      <use href="#cup" transform="rotate(37)" />
+      <use href="#cup" transform="rotate(134)" />
+      <use href="#cup" transform="rotate(213)" />
+      <use href="#cup" transform="rotate(307)" />
+      <g transform="scale(.69) rotate(57)">
+        <use href="#cup"/>
+        <use href="#cup" transform="rotate(94)"/>
+        <use href="#cup" transform="rotate(181)"/>
+        <use href="#cup" transform="rotate(268)"/>
+      </g>
+      <ellipse rx="9" ry="8" fill="#b50843"/>
+      <path d="M7 3C-2 10 -13 1 -5 -6C-1 -10 7 -8 6 -1Q0 -9 -4 -2Q-4 1 2 0Q-1 4 -5 2Q-2 6 7 3" fill="url(#light)"/>
+    </g>
+    <g id="bud">
+      <circle r="4" fill="#fff1c6"/><circle cx="-7" cy="7" r="3.2" fill="#fff9ea"/><circle cx="2" cy="10" r="2.6" fill="#ffd47b"/>
+    </g>
+    <g id="bow">
+      <path d="M0 -1C-21 -19 -49 -23 -41 3Q-36 18 0 1" fill="url(#ribbon)"/>
+      <path d="M-6 1C-26 3 -47 -15 -38 4Q-32 12 -6 1" fill="#a40835"/>
+      <path d="M-5 0C-29 1 -26 21 -47 26L-32 29L-28 38C-14 29 -24 19 0 2" fill="url(#ribbon)"/>
+    </g>
+  </defs>
+  <g id="unfold" transform="rotate(-9 100 100)" stroke-linejoin="round">
+    <path d="M13 81L32 42L64 29L95 22L138 29L168 48L187 91L113 157L82 158Z" fill="#e68e6e" stroke="#ffdeb1" stroke-width="4"/>
+    <path d="M86 140L72 186L105 191L128 183L115 140Z" fill="url(#ivory)"/>
+    <path d="M92 147L82 187L104 192L99 152L114 191L123 184L112 144Z" fill="url(#paper)"/>
+    <g class="stems">
+      <use href="#sprig" transform="translate(82 62) rotate(-25)"/>
+      <use href="#sprig" transform="translate(106 61) rotate(20)"/>
+      <use href="#sprig" transform="translate(130 61) rotate(44)"/>
+      <use href="#sprig" transform="translate(64 76) rotate(-55)"/>
+      <use href="#sprig" transform="translate(58 91) rotate(-63)"/>
+      <use href="#sprig" transform="translate(141 85) rotate(56)"/>
+      <use href="#sprig" transform="translate(140 94) rotate(69)"/>
+      <path d="M29 67Q84 21 172 71L128 126L74 119Z" fill="#125238"/>
+    </g>
+    <g class="blooms" fill="url(#petal)">
+      <use href="#bloom" transform="translate(99 42) rotate(40)"/>
+      <use href="#bloom" transform="translate(59 57) scale(.99)" fill="url(#light)"/>
+      <use href="#bloom" transform="translate(139 61) rotate(65)" fill="url(#light)"/>
+      <use href="#bloom" transform="translate(46 91) rotate(-17) scale(.75)" fill="url(#rose)"/>
+      <use href="#bloom" transform="translate(153 92) rotate(32) scale(.75)"/>
+      <use href="#bloom" transform="translate(74 97) rotate(32) scale(1.04)"/>
+      <use href="#bloom" transform="translate(124 97) rotate(-40) scale(.99)" fill="url(#light)"/>
+      <g class="center"><use href="#bloom" transform="translate(98 79) rotate(-20) scale(1.21)" fill="url(#rose)"/></g>
+      <use href="#bud" x="75" y="27"/><use href="#bud" x="126" y="31"/>
+      <use href="#bud" x="131" y="73"/><use href="#bud" x="62" y="78"/>
+      <use href="#bud" x="105" y="109"/><use href="#bud" x="37" y="72"/>
+      <use href="#sprig" transform="translate(69 114) rotate(-68) scale(.86)"/>
+      <use href="#sprig" transform="translate(123 113) rotate(68) scale(.91)"/>
+    </g>
+    <path d="M11 83L28 118L89 155L119 148L180 100L177 82L107 119Z" fill="url(#paper)" stroke="#fff2c4" stroke-width="2"/>
+    <path d="M13 83Q80 122 146 118L112 150L84 151Z" fill="url(#ivory)" stroke="#fff2d4" stroke-width="2"/>
+    <path d="M186 85Q120 117 58 122L89 151L114 153Z" fill="url(#paper)" stroke="#fff7d4" stroke-width="2"/>
+    <path d="M70 125L107 154L86 150Z" fill="#d48563"/>
+    <path d="M85 142Q100 149 115 142V157H85Z" fill="#b0083c"/>
+    <use href="#bow" transform="translate(100 149) rotate(6)"/>
+    <use href="#bow" transform="translate(100 149) rotate(8) scale(-1 .96)"/>
+    <rect x="91" y="140" width="18" height="19" rx="6" fill="url(#ribbon)" transform="rotate(8 100 150)"/>
+  </g>
+</svg>

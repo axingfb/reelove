@@ -1,0 +1,190 @@
+.login-overlay {
+  position: absolute;
+  inset: 0 0 var(--keyboard-inset, 0px);
+  z-index: 50;
+  display: flex;
+  align-items: flex-end;
+  padding-top: var(--safe-top);
+  container-type: size;
+  background: rgb(0 0 0 / 62%);
+}
+.login-sheet {
+  --side: clamp(var(--gutter), 6cqw, 25px);
+  --field: #303030;
+  --link: #ff6998;
+  width: 100%;
+  max-height: 100%;
+  padding-bottom: max(22px, var(--safe-bottom));
+  border-radius: 20px 20px 0 0;
+  background: var(--panel);
+  display: flex;
+  flex-direction: column;
+  outline: none;
+}
+.login-sheet header {
+  flex: none;
+  margin: 5px 7px 0;
+  display: flex;
+  align-items: center;
+}
+.login-sheet header button, .login-field button {
+  flex-shrink: 0;
+  min-width: 44px;
+  height: 44px;
+  display: grid;
+  place-items: center;
+}
+.login-sheet header button:last-child { margin-left: auto; }
+.login-sheet header h2 { margin-left: auto; font: var(--heading); }
+.login-content {
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: none;
+  padding: 0 var(--side);
+  text-align: center;
+}
+.login-content h2 { font: var(--title); }
+.login-wordmark { font: italic 900 30px/36px var(--font); letter-spacing: -1.5px; margin-bottom: 13px; }
+.login-wordmark span { color: var(--accent); }
+.login-content form { margin: 24px 0 0; }
+.login-field {
+  display: flex;
+  align-items: center;
+  border-radius: var(--radius);
+  background: var(--field);
+  height: 50px;
+  color: var(--muted);
+}
+.login-field:focus-within { box-shadow: inset 0 0 0 1px var(--accent); }
+.login-field .login-dial {
+  display: flex;
+  justify-content: center;
+  gap: 6px;
+  padding: 0 14px;
+  color: white;
+  font: 600 16px/22px var(--font);
+}
+.login-dial svg { color: var(--subtle); }
+.login-dial::after { content: ""; width: 1px; height: 22px; margin-left: 7px; background: #555; }
+.login-sheet input {
+  flex: 1;
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  color: var(--text);
+  background: none;
+  font: 400 16px/22px var(--font);
+  font-variant-numeric: tabular-nums;
+  caret-color: var(--accent);
+  outline: none;
+  appearance: none;
+}
+.login-sheet input::placeholder { color: var(--muted); }
+.login-field input { height: 100%; }
+.login-sheet input[type="search"]::-webkit-search-cancel-button { display: none; }
+.login-sheet [role="alert"], .code-feedback { color: #ff7d91; font: 400 13px/18px var(--font); }
+#phone-error { text-align: left; min-height: 22px; padding-top: 3px; }
+.login-primary {
+  min-height: 48px;
+  width: 100%;
+  display: grid;
+  place-items: center;
+  background: var(--accent);
+  border-radius: var(--radius);
+  font: var(--heading);
+}
+.login-primary:disabled { background: #92304d; color: #e6b9c6; }
+.login-divider {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  margin-block: 26px 20px;
+  color: var(--muted);
+  font: var(--poster);
+}
+.login-divider::before, .login-divider::after { content: ""; flex: 1; height: 1px; background: #393939; }
+.login-providers { display: flex; justify-content: center; gap: 30px; }
+.provider-logo {
+  display: grid;
+  place-items: center;
+  width: 49px;
+  height: 49px;
+  background: white;
+  border-radius: 50%;
+}
+.provider-logo img { height: 26px; }
+.login-agreement {
+  position: relative;
+  margin: 25px auto 0;
+  font: 400 12px/18px var(--font);
+  text-wrap: balance;
+  color: var(--muted);
+}
+.login-agreement button { white-space: nowrap; color: var(--link); font-weight: 500; }
+
+/* A fixed search field above a scrollable list keeps results visible as the keyboard opens. */
+.choosing-country { height: min(75cqh, 570px); }
+.country-search { margin: 9px var(--side) 6px; flex: none; height: 44px; }
+.country-search > svg { margin-inline: 13px 9px; }
+.countries button {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 0 var(--side);
+  width: 100%;
+  min-height: 48px;
+  font-weight: 500;
+}
+.countries button span { margin-left: auto; color: var(--subtle); font-variant-numeric: tabular-nums; }
+.countries button svg { color: var(--link); }
+.countries p { text-align: center; padding-top: 25px; color: var(--muted); }
+
+.login-code { padding-top: 9px; }
+.login-code p, .login-authorization p { color: var(--subtle); margin-top: 9px; }
+.login-code strong { color: var(--text); font-weight: 500; }
+.code-fields { display: flex; gap: var(--gap); margin-top: 26px; }
+.code-fields input {
+  height: 54px;
+  text-align: center;
+  border-radius: var(--radius);
+  background: var(--field);
+  font: var(--title);
+}
+.code-fields input:focus, .code-fields input[aria-invalid="true"] { box-shadow: inset 0 0 0 1px var(--accent); }
+.code-feedback { min-height: 36px; display: grid; place-items: center; }
+.code-feedback svg { color: var(--text); }
+.login-code button { min-height: 44px; font-variant-numeric: tabular-nums; color: var(--link); }
+.login-code button:disabled { color: var(--muted); }
+.login-authorization .provider-logo { margin: 0 auto 16px; }
+.login-authorization .login-primary { margin-top: 24px; }
+.login-authorization strong { color: var(--text); font-weight: 600; }
+.switch-provider { color: var(--link); min-height: 44px; font-weight: 500; }
+.switch-provider + .login-primary { margin-top: 9px; }
+.login-cancel { margin-top: 7px; width: 100%; min-height: 44px; font-weight: 500; }
+
+@container (height < 520px) {
+  .login-sheet { padding-bottom: 12px; }
+  .login-wordmark { font-size: 24px; line-height: 28px; margin-bottom: 6px; }
+  .login-content form { margin-top: 14px; }
+  .login-agreement, .login-divider { margin-block: 15px; }
+  .login-code { padding-top: 0; }
+  .code-fields { margin-top: 15px; }
+  .choosing-country { height: 100%; }
+}
+@container (height < 350px) {
+  .login-wordmark { display: none; }
+  .login-sheet header { margin-top: 0; }
+  .login-code p { margin-top: 4px; }
+  .code-fields input { height: 44px; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .login-sheet { animation: show-login 190ms ease-out; }
+  .login-primary svg, .code-feedback svg { animation: spin 850ms linear infinite; }
+  .login-sheet button:enabled { transition: transform 130ms, filter 130ms; }
+  @media (hover: hover) {
+    .login-sheet button:enabled:hover { transform: translateY(-1px); filter: brightness(1.12); }
+  }
+  .login-sheet button:enabled:active { transform: scale(.97); }
+}
+@keyframes show-login { from { transform: translateY(40px); opacity: 0; } }

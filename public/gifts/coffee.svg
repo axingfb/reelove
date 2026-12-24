@@ -1,0 +1,73 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200" width="200" height="200">
+  <title>Coffee</title>
+  <style>
+    @media (prefers-reduced-motion: no-preference) {
+      #hot:target path { animation: rise 1.3s ease-in-out infinite }
+      #hot:target path:first-child { animation-delay: -.4s }
+      #hot:target path:last-child { animation-delay: -.8s }
+      @keyframes rise {
+        0% { transform: translate(0,11px); opacity: 0 }
+        46% { transform: translate(-2px,0); opacity: 1 }
+        100% { transform: translate(4px,-14px); opacity: 0 }
+      }
+    }
+  </style>
+  <defs>
+    <linearGradient id="gold" x2="1" y2=".15">
+      <stop stop-color="#bb521a"/><stop offset=".16" stop-color="#ffe58c"/><stop offset=".28" stop-color="#fff7cc"/>
+      <stop offset=".46" stop-color="#f69f32"/><stop offset=".68" stop-color="#ffcc52"/><stop offset=".89" stop-color="#c15b13"/><stop offset="1" stop-color="#ffde8a"/>
+    </linearGradient>
+    <linearGradient id="rim" x2="0" y2="1">
+      <stop stop-color="#fff8e6"/><stop offset=".5" stop-color="#ffebdc"/><stop offset="1" stop-color="#d59177"/>
+    </linearGradient>
+    <radialGradient id="ceramic" cx=".34" cy=".12" r=".84">
+      <stop stop-color="white"/><stop offset=".38" stop-color="#fff9ec"/><stop offset=".72" stop-color="#f9d9c8"/>
+      <stop offset=".9" stop-color="#dc9a82"/><stop offset="1" stop-color="#ffd3ad"/>
+    </radialGradient>
+    <radialGradient id="plate">
+      <stop stop-color="#86412f"/><stop offset=".56" stop-color="#b65f44"/>
+      <stop offset=".77" stop-color="#f8c9aa"/><stop offset="1" stop-color="#fff6e7"/>
+    </radialGradient>
+    <linearGradient id="cream" x2=".35" y2="1">
+      <stop stop-color="#69301d"/><stop offset=".48" stop-color="#a65329"/><stop offset="1" stop-color="#e89345"/>
+    </linearGradient>
+    <radialGradient id="bean" cx=".28" cy=".2" r=".78">
+      <stop stop-color="#da874b"/><stop offset=".28" stop-color="#9e4522"/><stop offset=".8" stop-color="#552114"/><stop offset="1" stop-color="#311410"/>
+    </radialGradient>
+    <radialGradient id="heart" cx=".3" cy=".15" r=".8">
+      <stop stop-color="#ff8e91"/><stop offset=".33" stop-color="#ff4860"/><stop offset=".82" stop-color="#dc1039"/><stop offset="1" stop-color="#960628"/>
+    </radialGradient>
+    <g id="coffee-bean">
+      <ellipse rx="12" ry="8" fill="url(#bean)"/>
+      <path d="M-11 -2C-5 -8 3 6 11 0C5 11 -5 -3 -11 -2" fill="#351511"/>
+      <path d="M-10 -3C-3 -7 1 4 10 1C1 7 -1 -5 -10 -3" fill="#d88748"/>
+    </g>
+  </defs>
+  <g transform="rotate(-7 100 112)">
+    <ellipse cx="97" cy="154" rx="84" ry="28" fill="url(#ceramic)"/>
+    <ellipse cx="97" cy="149" rx="86" ry="29" fill="url(#plate)" stroke="url(#gold)" stroke-width="3"/>
+    <ellipse cx="94" cy="148" rx="66" ry="23" fill="none" stroke="#ffdfa1" stroke-width="1.5"/>
+    <path d="M146 84C193 56 202 120 145 126L147 116C182 107 180 81 148 99Z" fill="url(#gold)" stroke="#bc611f" stroke-width="3"/>
+    <path d="M148 86C184 64 196 106 154 120" stroke="#ffe592" fill="none" stroke-linecap="round" stroke-width="4"/>
+    <ellipse cx="92" cy="146" rx="37" ry="14" fill="url(#gold)"/>
+    <path d="M29 76C28 126 50 154 92 154S155 130 155 76Z" fill="url(#ceramic)" stroke="url(#rim)" stroke-width="1"/>
+    <path d="M37 85Q38 120 60 135Q46 115 49 88Z" fill="white" opacity=".55"/>
+    <path d="M30 78C29 103 151 113 154 78" fill="none" stroke="url(#gold)" stroke-width="3"/>
+    <ellipse cx="92" cy="73" rx="64" ry="27" fill="url(#rim)" stroke="url(#gold)" stroke-width="3"/>
+    <ellipse cx="92" cy="72" rx="60" ry="23" fill="#d08555"/>
+    <ellipse cx="92" cy="75" rx="59" ry="21" fill="url(#cream)"/>
+    <ellipse cx="92" cy="75" rx="54" ry="18" fill="none" stroke="#ffb762" stroke-width="2"/>
+    <path fill="#fff3ce" d="M88 91C75 84 49 83 53 74C57 69 67 68 74 69C57 72 59 79 76 81C52 69 83 60 92 71C107 61 135 68 110 81C126 79 127 71 113 69C126 67 138 73 130 78C124 84 103 85 88 91Z"/>
+    <path d="M92 76C85 68 66 72 92 84C123 71 97 68 92 76Z" fill="#d88a48"/>
+    <path d="M92 78C83 71 76 77 92 82C111 74 96 73 92 78" fill="#fff6dd"/>
+    <path d="M91 114C73 96 59 121 91 140C123 120 109 97 91 114Z" fill="url(#heart)" stroke="url(#gold)" stroke-width="2"/>
+    <path d="M77 117Q78 112 83 113" fill="none" stroke="#ffc1b8" stroke-width="3" stroke-linecap="round"/>
+    <use href="#coffee-bean" transform="translate(144 158) rotate(-48)"/>
+    <use href="#coffee-bean" transform="translate(161 151) rotate(18)"/>
+  </g>
+  <g id="hot" fill="url(#rim)">
+    <path d="M73 55C57 43 77 35 70 22C89 37 66 42 73 55"/>
+    <path d="M93 49C76 32 101 21 92 8C115 26 84 31 93 49"/>
+    <path d="M109 49C96 39 114 31 108 22C124 33 104 41 109 49"/>
+  </g>
+</svg>

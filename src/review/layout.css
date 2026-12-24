@@ -1,0 +1,42 @@
+/* Only the shared viewport and existing prototype canvas cross the shadow boundary. */
+body[data-review] {
+  display: grid;
+  grid-template-columns: 472px minmax(0, 1fr);
+  grid-template-rows: minmax(0, 1fr);
+  place-items: center;
+  height: 100dvh;
+  overflow: hidden;
+}
+
+body[data-review] > #root {
+  grid-area: 1 / 1;
+  height: min(874px, 100%);
+  zoom: 1;
+  contain: layout paint;
+}
+
+body[data-review] > #review {
+  grid-area: 1 / 2;
+  place-self: stretch;
+  min-width: 0;
+  min-height: 0;
+  position: relative;
+}
+
+@media (width < 860px) {
+  body[data-review] {
+    --switch-height: calc(46px + env(safe-area-inset-top, 0px));
+    padding-top: var(--switch-height);
+    grid-template-columns: minmax(0, 1fr);
+  }
+  body[data-review] > #review { grid-area: 1 / 1; }
+  body[data-review="document"] > #root,
+  body[data-review="prototype"] > #review { visibility: hidden; }
+}
+
+@media (width < 521px) {
+  body[data-review] > #root {
+    height: 100%;
+    --safe-top: 0px;
+  }
+}

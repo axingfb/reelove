@@ -1,0 +1,172 @@
+.account { padding: 0 var(--gutter) 24px; }
+.account .page-header { padding-inline: 0; min-height: 42px; justify-content: flex-end; }
+.profile { display: flex; align-items: center; gap: 11px; }
+.avatar {
+  width: 46px;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background: var(--panel);
+  color: #777;
+  overflow: hidden;
+}
+.avatar > svg { width: 90%; height: auto; }
+.avatar > span {
+  display: grid;
+  place-items: center;
+  width: 100%;
+  height: 100%;
+  background: #522036;
+  color: #ffb1ca;
+  font: var(--title);
+}
+.change-photo .avatar > span { font-size: 36px; }
+.avatar img { width: 100%; height: 100%; object-fit: cover; border-radius: inherit; min-width: 0; min-height: 0; }
+.avatar.vip-ring { border-width: 2px; padding: 2px; }
+.profile-info { flex: 1; min-width: 0; }
+.profile-info h2, .profile-info h3 { font: var(--heading); }
+.profile-info h2 { display: flex; align-items: center; gap: 7px; }
+.profile-info h2 button, .profile-info h3 { white-space: nowrap; text-overflow: ellipsis; overflow: hidden; }
+.profile-info h2 button { text-align: left; min-width: 44px; min-height: 30px; }
+.profile-info h2:only-child button { min-height: 44px; }
+.profile-info .vip-badge { flex-shrink: 0; }
+.user-id, .sync-status {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-variant-numeric: tabular-nums;
+  color: var(--subtle);
+}
+.profile-info .user-id { font: 400 12px/16px var(--font); min-height: 30px; margin-bottom: -5px; }
+.sync-status { font: var(--poster); color: var(--muted); }
+.me-login {
+  position: relative;
+  min-width: 80px;
+  min-height: 34px;
+  font-weight: 600;
+  color: #ff6494;
+  background: rgb(254 25 93 / 17%);
+  border-radius: 100px;
+}
+.me-login::before { content: ""; position: absolute; inset: -6px 0; }
+.device-hint { margin-top: 12px; color: var(--muted); font: 400 12px/17px var(--font); text-wrap: balance; }
+.account .vip { margin-top: 26px; cursor: pointer; }
+.device-hint + .vip { margin-top: var(--section); }
+.menu {
+  background: var(--panel);
+  border-radius: var(--radius);
+  margin-top: var(--section);
+  padding: 8px var(--gutter);
+}
+.menu + .menu { margin-top: 13px; }
+.menu button {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: var(--row-height);
+  margin-inline: calc(-1 * var(--gutter));
+  padding-inline: var(--gutter);
+}
+.menu button svg { color: var(--muted); }
+
+/* Edit Profile and Settings share the full canvas, header and confirmation sheet. */
+#root:has(.account-page) .bottom-nav { display: none; }
+.account-page {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  flex: 1;
+  padding-bottom: max(16px, var(--safe-bottom), var(--keyboard-inset, 0px) + 12px);
+}
+.account-page .page-header {
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  min-height: 48px;
+  flex-shrink: 0;
+}
+.account-page .page-header button { justify-self: start; width: 44px; height: 44px; margin-left: -11px; }
+.account-page .scroll { padding: 24px var(--gutter); }
+.log-out {
+  background: var(--panel);
+  border-radius: var(--radius);
+  padding: var(--section) var(--gutter);
+  width: 100%;
+  min-height: var(--row-height);
+  margin-top: var(--section);
+  color: #ff6494;
+  font-weight: 600;
+}
+.change-photo {
+  display: grid;
+  justify-items: center;
+  margin: 0 auto 26px;
+  gap: 12px;
+  color: #ff6494;
+  font-weight: 600;
+}
+.change-photo .avatar { width: 96px; }
+.profile-editor label { display: block; margin-bottom: 9px; }
+.nickname-field {
+  display: flex;
+  align-items: center;
+  height: 52px;
+  background: var(--panel);
+  color: var(--muted);
+  border-radius: var(--radius);
+  padding-inline: 14px;
+  font: var(--poster);
+  font-variant-numeric: tabular-nums;
+}
+.nickname-field:focus-within { box-shadow: inset 0 0 0 1px var(--accent); }
+.nickname-field input {
+  border: none;
+  padding: 0;
+  outline: none;
+  font: 400 16px/22px var(--font);
+  min-width: 0;
+  flex: 1;
+  height: 100%;
+  color: var(--text);
+  background: none;
+  caret-color: var(--accent);
+}
+.nickname-field button { display: grid; place-items: center; width: 44px; height: 44px; }
+.profile-id { display: flex; justify-content: space-between; align-items: center; margin-top: 18px; }
+.profile-id button { min-height: 44px; }
+.save-profile {
+  flex-shrink: 0;
+  min-height: 48px;
+  margin: 10px var(--gutter) 0;
+  color: white;
+  background: var(--accent);
+  border-radius: var(--radius);
+  font: var(--heading);
+}
+.save-profile:disabled { background: #292929; color: var(--muted); }
+.episode-sheet.account-confirm { min-height: 0; padding-bottom: max(20px, var(--safe-bottom)); }
+.account-confirm h2 { font: var(--title); margin: 4px 0 22px; }
+.account-confirm .sheet-scroll > div { display: flex; gap: 10px; }
+.account-confirm button { flex: 1; border-radius: var(--radius); font-weight: 600; background: #383838; }
+.account-confirm button + button { background: var(--accent); }
+
+@media (prefers-reduced-motion: no-preference) {
+  :is(.account, .account-page) button:enabled { transition: transform 130ms ease, filter 130ms ease; }
+  @media (hover: hover) {
+    :is(.account, .account-page) button:enabled:hover { transform: translateY(-1px); filter: brightness(1.14); }
+  }
+  :is(.account, .account-page) button:enabled:active { transform: scale(.97); }
+}
+
+.inbox-button { position: relative; display: grid; place-items: center; width: 44px; height: 44px; margin-right: -8px; }
+.inbox-dot {
+  position: absolute;
+  top: 9px;
+  right: 9px;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #ff334e;
+  box-shadow: 0 0 0 1.5px var(--bg);
+}

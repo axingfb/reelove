@@ -1,0 +1,94 @@
+.episode-sheet.share-sheet {
+  min-height: 0;
+  padding: 24px 0 max(20px, var(--safe-bottom));
+}
+.share-sheet .sheet-scroll { padding: 0 var(--gutter); }
+.share-options, .share-actions { display: flex; gap: 8px; }
+.share-options {
+  margin: 20px 0 16px;
+  border-block: 1px solid rgb(255 255 255 / 9%);
+  padding-block: 4px;
+  color: var(--subtle);
+}
+.share-options button {
+  position: relative;
+  flex: 1;
+  font-weight: 500;
+}
+.share-options [aria-pressed="true"] { color: white; font-weight: 700; }
+.share-options [aria-pressed="true"]::after {
+  content: "";
+  position: absolute;
+  bottom: 1px;
+  left: calc(50% - 13px);
+  width: 26px;
+  height: 2px;
+  background: var(--accent);
+  border-radius: 2px;
+}
+.share-actions button {
+  flex: 1;
+  font-weight: 600;
+  background: #383838;
+  border-radius: var(--radius);
+}
+.share-actions button:first-child { background: var(--accent); }
+.share-feedback {
+  position: absolute;
+  bottom: calc(100% + 12px);
+  left: 50%;
+  translate: -50%;
+  width: max-content;
+  max-width: 92%;
+  padding: 9px 15px;
+  border-radius: 20px;
+  background: rgb(12 12 12 / 92%);
+  pointer-events: none;
+  text-align: center;
+  font-weight: 600;
+}
+.share-drama { position: relative; overflow: hidden; }
+.share-drama > .cover { width: 100%; height: 100%; }
+.share-drama > .cover img { object-position: 50% 22%; }
+/* Let a wrapped title determine where the recipient's resume action starts. */
+.player-view:has(.recipient-resume) .player-header {
+  position: relative;
+  inset: auto;
+  margin-inline: 4px var(--gutter);
+  padding-top: calc(var(--safe-top) + 6px);
+}
+.recipient-resume {
+  position: relative;
+  display: block;
+  margin: 10px 0 0 51px;
+  padding: 8px 13px;
+  font: 600 13px/18px var(--font);
+  background: rgb(26 26 26 / 80%);
+  border: 1px solid rgb(255 255 255 / 20%);
+  border-radius: 22px;
+}
+.recipient-resume::after { content: ""; position: absolute; inset: -4px 0; }
+.player-view:has(.hold-feedback) .recipient-resume { visibility: hidden; }
+.share-unavailable {
+  display: grid;
+  align-content: center;
+  justify-items: center;
+  gap: 18px;
+  padding: var(--safe-top) var(--gutter) var(--safe-bottom);
+}
+.share-unavailable svg { color: var(--muted); }
+.share-unavailable h2 { font: var(--heading); }
+.share-unavailable button {
+  min-height: 44px;
+  padding-inline: 24px;
+  background: var(--accent);
+  border-radius: var(--radius);
+  font-weight: 600;
+}
+@container (max-height: 500px) {
+  .episode-sheet.share-sheet { padding-block: 18px max(12px, var(--safe-bottom)); }
+  .share-sheet .episode-details { padding-right: 0; margin-bottom: 0; }
+  .share-sheet .episode-details button { position: static; }
+  .share-options { margin-block: 12px; }
+  .share-feedback { bottom: 50%; }
+}

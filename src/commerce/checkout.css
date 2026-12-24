@@ -1,0 +1,153 @@
+.episode-sheet.payment-sheet {
+  min-height: 0;
+  max-height: min(94%, calc(100% - var(--safe-top)));
+  padding-block: 18px max(8px, var(--safe-bottom));
+  font-variant-numeric: tabular-nums;
+}
+.payment-sheet > header {
+  position: relative;
+  display: grid;
+  place-items: center;
+  min-height: 44px;
+  margin-bottom: 10px;
+}
+.payment-sheet h2, .payment-sheet h3 { font: var(--heading); }
+.payment-sheet > header .icon-button {
+  position: absolute;
+  top: 0;
+  right: -10px;
+  width: 44px;
+  color: var(--subtle);
+}
+.payment-product, .payment-gift, .payment-store, .payment-methods button, .payment-brand {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.payment-product { margin-bottom: 16px; }
+.payment-product h3 { overflow-wrap: anywhere; }
+.payment-product p { margin-top: 4px; font: var(--poster); color: var(--subtle); }
+.payment-product .cover { width: 52px; flex: none; border-radius: 5px; }
+.payment-crown {
+  display: grid;
+  place-items: center;
+  width: 52px;
+  height: 52px;
+  flex: none;
+  border-radius: 12px;
+  background: linear-gradient(145deg, #604225, #31241d 60%, #463326);
+  color: #ffda94;
+}
+.payment-gift { margin-top: 6px; gap: 7px; font-weight: 500; }
+.payment-gift img { width: 34px; height: 34px; object-fit: contain; }
+.payment-line, .payment-total {
+  display: flex;
+  align-items: baseline;
+  gap: 12px;
+  justify-content: space-between;
+}
+.payment-line { color: var(--subtle); font: var(--poster); }
+.payment-line + .payment-line { margin-top: 6px; }
+.payment-line strong { font-weight: 500; color: var(--text); text-align: right; overflow-wrap: anywhere; }
+.payment-once, .payment-fee { margin-top: 9px; color: var(--muted); font: 400 12px/17px var(--font); }
+.payment-once { color: #f3d39d; }
+.payment-methods { padding-block: 15px 6px; border-top: 1px solid #343434; margin-top: 16px; }
+.payment-methods h3 { margin-bottom: 6px; font: 600 14px/20px var(--font); }
+.payment-methods button, .payment-store { width: 100%; min-height: 54px; font: 500 15px/21px var(--font); }
+.payment-logo { width: 34px; height: 34px; border-radius: var(--radius); object-fit: contain; }
+.payment-logo[data-method="Apple In-App Purchase"] { background: white; padding: 6px; }
+.payment-logo[data-method="Google Play"] { background: white; padding: 5px; }
+.payment-methods button svg { margin-left: auto; color: var(--accent); }
+.payment-methods button span {
+  width: 20px;
+  height: 20px;
+  border: 1.5px solid #89898f;
+  margin: 0 2px 0 auto;
+  border-radius: 50%;
+}
+.payment-total { border-top: 1px solid #343434; padding: 13px 0; font-weight: 600; }
+.payment-total strong { font: var(--title); }
+.payment-primary, .payment-secondary, .payment-policy {
+  display: grid;
+  place-items: center;
+  width: 100%;
+  min-height: 44px;
+  font-weight: 500;
+}
+.payment-primary {
+  background: var(--accent);
+  height: 48px;
+  border-radius: var(--radius);
+  font: var(--heading);
+}
+.payment-primary:disabled { opacity: .56; }
+.payment-policy { color: var(--subtle); font: var(--poster); }
+.payment-secondary { margin-top: 5px; }
+
+/* Wallet authorization occupies the whole app, while store purchases use the native-style sheet. */
+.payment-wallet {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  padding: var(--safe-top) var(--gutter) max(12px, var(--safe-bottom));
+  background: var(--bg);
+  text-align: center;
+  touch-action: pan-y;
+  outline: none;
+}
+.payment-wallet .scroll { padding-block: 24px; }
+.payment-wallet[data-method="GCash"] .payment-primary { background: #125cdb; }
+.payment-wallet[data-method="Maya"] .payment-primary { background: #2ff19f; color: #05201a; }
+.payment-wallet .payment-logo { width: 42px; height: 42px; border-radius: 11px; }
+.payment-brand { justify-content: center; margin: 12px 0; gap: 10px; }
+.payment-brand h2 { font: var(--title); }
+.payment-demo, .payment-result p {
+  color: var(--subtle);
+  text-align: center;
+  font: var(--poster);
+  text-wrap: balance;
+}
+.payment-bill { padding-block: 28px; text-align: center; }
+.payment-bill p { color: var(--muted); font: var(--poster); }
+.payment-bill h3 { font: var(--heading); margin: 3px 0 12px; overflow-wrap: anywhere; }
+.payment-bill strong { font: 700 32px/39px var(--font); }
+.payment-wallet .payment-bill {
+  background: var(--panel);
+  margin: 34px 0 18px;
+  border-radius: 15px;
+  padding: 34px 14px;
+}
+.payment-wallet .payment-bill strong { font: 700 42px/52px var(--font); }
+.payment-result .sheet-scroll { padding: 14px 0 25px; text-align: center; }
+.payment-result svg { color: #ffc66b; margin: 0 auto 14px; }
+.payment-result[aria-label="Payment failed"] svg { color: #ff7495; }
+.payment-result h2 { font: var(--title); margin-bottom: 8px; }
+.payment-checking {
+  display: grid;
+  justify-items: center;
+  align-content: center;
+  height: 100%;
+  gap: 12px;
+  font: var(--heading);
+  background: rgb(0 0 0 / 85%);
+}
+@container (height < 620px) {
+  .payment-sheet > header { margin-bottom: 4px; }
+  .payment-product { margin-bottom: 10px; }
+  .payment-methods { margin-top: 10px; padding-block: 10px 3px; }
+  .payment-methods button, .payment-store { min-height: 50px; }
+  .payment-total { padding: 10px 0; }
+}
+@container (height < 500px) {
+  .episode-sheet.payment-sheet { max-height: 98%; padding-block: 13px max(0px, env(safe-area-inset-bottom)); }
+  .payment-sheet > header { margin-bottom: 2px; }
+  .payment-total { padding-block: 6px; }
+  .payment-sheet .payment-primary { height: 44px; }
+  .payment-bill, .payment-result .sheet-scroll { padding-block: 10px; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .payment-checking svg { animation: spin 850ms linear infinite; }
+  .payment-wallet button { transition: transform 120ms, filter 120ms, opacity 120ms; }
+  .payment-wallet button:active { transform: scale(.98); }
+  .payment-wallet button:hover { filter: brightness(1.1); }
+}

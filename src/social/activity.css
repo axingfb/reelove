@@ -1,0 +1,70 @@
+.screen[aria-label="Me"]:has(.player-host) { padding-top: 0; }
+.account-page.activity-page[hidden] { display: none; }
+.account-page.activity-page > .scroll {
+  padding: 10px var(--gutter) 24px;
+  overflow-anchor: none;
+}
+.activity-page .saved-empty { height: 100%; }
+.activity-page .saved-empty h2 { font: var(--heading); }
+.activity-page .missing-poster { display: grid; place-items: center; background: var(--panel); color: var(--muted); }
+
+.liked-episodes {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 19px var(--gap);
+}
+.liked-episodes li { position: relative; }
+.liked-episode { width: 100%; display: block; text-align: left; }
+.liked-episode .caption { display: block; font-size: 12px; }
+.unlike-episode {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  position: absolute;
+  top: 0;
+  right: 0;
+  background: radial-gradient(circle, rgb(0 0 0 / 68%) 49%, transparent 52%);
+  color: var(--accent);
+}
+
+.my-comment-list li {
+  display: flex;
+  align-items: flex-start;
+  gap: 4px;
+  padding-block: var(--section);
+}
+.my-comment-list li:first-child { padding-top: 5px; }
+.my-comment-list li + li { border-top: 1px solid rgb(255 255 255 / 10%); }
+.my-comment-list .icon-button {
+  width: 44px;
+  height: 44px;
+  margin: -11px -11px 0 0;
+  color: var(--muted);
+}
+.my-comment {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  text-align: left;
+  flex: 1;
+  min-width: 0;
+}
+.my-comment .cover { flex: 0 0 63px; }
+.my-comment-info { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.my-comment-info h3 { font: 600 14px/20px var(--font); }
+.my-comment-info h3 span { font: var(--poster); color: var(--subtle); white-space: nowrap; }
+.my-comment-info p { white-space: pre-wrap; margin-top: 6px; }
+.my-comment-info blockquote {
+  border-left: 2px solid #555;
+  margin: 7px 0 0;
+  padding-left: 8px;
+  color: var(--muted);
+  font: var(--poster);
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+}
+.my-comment-meta { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 8px; color: var(--muted); font: 400 12px/16px var(--font); }
+.my-comment-meta span { color: #ff86aa; }

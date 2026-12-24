@@ -1,0 +1,70 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200" width="200" height="200">
+  <title>Crown</title>
+  <defs>
+    <linearGradient id="gold" x2="1" y2=".18">
+      <stop stop-color="#ca6018"/><stop offset=".09" stop-color="#ffd04a"/><stop offset=".23" stop-color="#fff3a3"/>
+      <stop offset=".38" stop-color="#ffbf30"/><stop offset=".6" stop-color="#ffd359"/><stop offset=".76" stop-color="#ec8b0b"/>
+      <stop offset=".9" stop-color="#c95d0b"/><stop offset="1" stop-color="#ffd565"/>
+    </linearGradient>
+    <linearGradient id="front" x2=".42" y2="1">
+      <stop stop-color="#fffedd"/><stop offset=".2" stop-color="#ffdc61"/><stop offset=".51" stop-color="#ffc126"/>
+      <stop offset=".81" stop-color="#ec7708"/><stop offset="1" stop-color="#ffcc3c"/>
+    </linearGradient>
+    <linearGradient id="edge" x2="0" y2="1">
+      <stop stop-color="#fff8af"/><stop offset=".33" stop-color="#ffdf54"/><stop offset=".53" stop-color="#ffbd1f"/>
+      <stop offset=".89" stop-color="#bf4b07"/><stop offset="1" stop-color="#ffbb1c"/>
+    </linearGradient>
+    <radialGradient id="sphere" cx=".28" cy=".23" r=".82">
+      <stop stop-color="#ffffec"/><stop offset=".14" stop-color="#ffeda2"/><stop offset=".42" stop-color="#ffbf24"/>
+      <stop offset=".84" stop-color="#b74e09"/><stop offset="1" stop-color="#ffc028"/>
+    </radialGradient>
+    <radialGradient id="silk" cx=".25" cy=".2" r=".9">
+      <stop stop-color="#ff6e79"/><stop offset=".35" stop-color="#ec154f"/><stop offset=".9" stop-color="#88042c"/><stop offset="1" stop-color="#660c24"/>
+    </radialGradient>
+    <linearGradient id="ruby" x1=".24" y1=".06" x2=".76" y2=".94">
+      <stop stop-color="#ffefcf"/><stop offset=".18" stop-color="#ff8294"/><stop offset=".46" stop-color="#fe174e"/>
+      <stop offset=".82" stop-color="#ac002f"/><stop offset="1" stop-color="#ff486a"/>
+    </linearGradient>
+    <g id="pearl">
+      <circle r="10" fill="url(#sphere)" stroke="#ffdb69"/>
+      <ellipse rx="3.1" ry="2.2" transform="translate(-3 -4) rotate(-35)" fill="white"/>
+    </g>
+    <g id="gem">
+      <path d="M0 -26L20 0 0 26 -20 0Z" stroke="#983609" stroke-width="8" stroke-linejoin="round"/>
+      <path d="M0 -27L20 -1 0 25 -20 -1Z" fill="url(#ruby)" stroke="url(#edge)" stroke-width="6" stroke-linejoin="round"/>
+      <path d="M0 -22L-16 -1 -7 -1Z" fill="#fff6de"/>
+      <path d="M0 -22L16 -1 7 -1Z" fill="#ca002c"/>
+      <path d="M0 20L-16 -1 -7 -1Z" fill="#ac002f"/>
+      <path d="M0 20L16 -1 7 -1Z" fill="#ff6d89"/>
+      <path d="M0 -12L7 -1 0 10 -7 -1Z" fill="url(#ruby)"/>
+    </g>
+    <path id="gleam" d="M0 -15Q1 -1 12 0Q1 1 0 15Q-1 1 -12 0Q-1 -1 0 -15" fill="#fffed1"/>
+  </defs>
+  <g transform="rotate(8 100 114)" stroke-linejoin="round">
+    <path d="M25 111L54 46Q87 87 100 75Q114 83 146 46L172 114Z" fill="#b15609" stroke="url(#edge)" stroke-width="6"/>
+    <use href="#pearl" transform="translate(54 48) scale(.84)"/>
+    <use href="#pearl" transform="translate(146 48) scale(.84)"/>
+    <ellipse cx="100" cy="107" rx="66" ry="47" fill="url(#silk)"/>
+    <path d="M63 95Q69 66 97 61M112 61Q135 67 143 99" fill="none" stroke="#980732" stroke-width="4" opacity=".65"/>
+    <path d="M19 78Q68 139 100 33Q131 139 181 78L164 158C151 186 49 186 36 158Z" fill="url(#gold)" stroke="url(#edge)" stroke-width="5"/>
+    <path d="M45 141Q53 105 72 91L100 33Q120 94 128 91Q149 109 155 141Q98 160 45 141Z" fill="url(#front)"/>
+    <path d="M22 81C47 113 77 112 100 33C124 112 153 113 179 81" fill="none" stroke="url(#gold)" stroke-width="8"/>
+    <path d="M22 79C47 110 76 109 100 32C124 109 153 110 179 79" fill="none" stroke="#fff6af" stroke-width="2.5"/>
+    <path d="M34 134Q98 162 166 134L162 155C145 182 55 182 38 155Z" fill="#a54209"/>
+    <path d="M35 137Q98 166 165 137L161 155Q101 180 39 155Z" fill="url(#gold)"/>
+    <path d="M34 133Q98 162 166 133M39 156Q100 183 161 156" fill="none" stroke="url(#edge)" stroke-width="9" stroke-linecap="round"/>
+    <path d="M35 130Q98 159 165 130M39 153Q100 180 161 153" fill="none" stroke="#fffad2" stroke-width="1.8"/>
+    <use href="#pearl" x="19" y="76"/><use href="#pearl" x="181" y="76"/>
+    <use href="#pearl" transform="translate(100 28) scale(1.3)"/>
+    <use href="#gem" transform="translate(53 119) rotate(-14) scale(.54)"/>
+    <use href="#gem" transform="translate(147 119) rotate(14) scale(.54)"/>
+    <use href="#gem" transform="translate(100 106) scale(1.17)"/>
+    <g fill="#fff6ad" stroke="#d67710" stroke-width=".7">
+      <circle cx="43" cy="147" r="3"/><circle cx="60" cy="152" r="3"/>
+      <circle cx="79" cy="155" r="3"/><circle cx="100" cy="156" r="4"/>
+      <circle cx="121" cy="155" r="3"/><circle cx="140" cy="152" r="3"/><circle cx="157" cy="147" r="3"/>
+    </g>
+    <use href="#gleam" x="89" y="91"/><use href="#gleam" transform="translate(130 140) scale(.69)"/>
+    <use href="#gleam" transform="translate(49 144) scale(.65)"/>
+  </g>
+</svg>

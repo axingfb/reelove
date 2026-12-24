@@ -1,0 +1,84 @@
+.account-management h3 {
+  margin: 22px 0 9px;
+  font: var(--poster);
+  color: var(--muted);
+}
+.login-methods {
+  background: var(--panel);
+  border-radius: var(--radius);
+  padding: 4px var(--gutter);
+}
+.login-methods li {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  min-height: 72px;
+}
+.login-methods li + li { border-top: 1px solid #292929; }
+.login-method-icon {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  background: white;
+  color: var(--panel);
+}
+.login-method-icon img { height: 20px; }
+.login-methods li > div { flex: 1; font-weight: 500; }
+.login-methods li > div span {
+  display: block;
+  margin-top: 3px;
+  color: var(--muted);
+  font: 400 12px/16px var(--font);
+  font-variant-numeric: tabular-nums;
+}
+.login-methods button {
+  min-width: 50px;
+  min-height: 44px;
+  text-align: right;
+  font-weight: 600;
+  color: #ff6998;
+}
+.login-methods button[aria-label^="Unlink"] { color: var(--subtle); font-weight: 500; }
+.login-methods button:disabled { opacity: .55; }
+.account-management p { margin-top: 12px; color: var(--muted); font: var(--poster); }
+.account-management [role="alert"] { color: #ff869c; }
+.delete-link { flex: none; min-height: 52px; color: #fd8391; margin-bottom: 12px; }
+.delete-account h3 { font: var(--title); margin: 24px 0 16px; }
+.delete-account ul {
+  display: grid;
+  gap: 16px;
+  padding-left: 18px;
+  list-style: disc;
+  color: var(--subtle);
+  line-height: 22px;
+}
+.delete-account [role="checkbox"] {
+  margin-top: 24px;
+  display: flex;
+  min-height: 44px;
+  align-items: center;
+  text-align: left;
+  gap: 10px;
+}
+.delete-account [role="checkbox"][aria-checked="true"] svg { color: var(--accent); }
+.deletion-action {
+  flex: none;
+  margin: 12px var(--gutter) 16px;
+  min-height: 48px;
+  border-radius: var(--radius);
+  font: var(--heading);
+  background: var(--accent);
+}
+.deletion-action:disabled { color: var(--muted); background: #292929; }
+.deletion-received {
+  display: grid;
+  justify-items: center;
+  align-content: center;
+  min-height: 80%;
+  text-align: center;
+}
+.deletion-received svg { color: #ff6998; }
+.deletion-received p { color: var(--subtle); text-wrap: balance; }

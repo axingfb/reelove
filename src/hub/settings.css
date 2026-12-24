@@ -1,0 +1,38 @@
+.settings-group { margin-top: 19px; }
+.settings-group:first-child { margin-top: 10px; }
+.settings-group h3 { margin: 0 0 8px 2px; font: 500 13px/19px var(--font); color: var(--muted); }
+.settings-group > div {
+  background: var(--panel);
+  border-radius: var(--radius);
+  padding-inline: var(--gutter);
+}
+.settings-group .settings-row, .settings-group .hub-switch {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  width: 100%;
+  min-height: 51px;
+  text-align: left;
+}
+.settings-group button + button { border-top: 1px solid rgb(255 255 255 / 7%); }
+.settings-row span { display: flex; align-items: center; gap: 7px; color: var(--muted); font: var(--poster); }
+.episode-sheet.settings-sheet { min-height: 0; padding-bottom: max(16px, var(--safe-bottom)); }
+.settings-sheet h2 { font: var(--heading); margin: 5px 0 12px; }
+.settings-sheet button { display: flex; align-items: center; justify-content: space-between; width: 100%; min-height: 49px; }
+.settings-sheet button[aria-checked=true] { color: #ff6998; font-weight: 600; }
+.settings-sheet button + button { border-top: 1px solid rgb(255 255 255 / 7%); }
+.settings-confirm p { margin: -10px 0 20px; color: var(--subtle); }
+.privacy-intro { padding: 0; }
+.blocked-empty {
+  height: 100%;
+  display: grid;
+  justify-items: center;
+  align-content: center;
+  color: var(--subtle);
+  gap: 15px;
+  font: var(--heading);
+}
+.blocked-list li { display: flex; align-items: center; gap: 13px; min-height: 70px; }
+.blocked-list strong { flex: 1; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; font-weight: 600; }
+.blocked-list button { color: #ff6998; min-height: 44px; font-weight: 600; }
