@@ -4,7 +4,8 @@ import { useAccount } from "../auth/Account";
 import { currentProfile } from "../auth/device";
 import { useHub } from "../hub/Hub";
 import { FeedbackForm } from "../hub/screens";
-import { formatDate, type Order, type Product } from "./config";
+import { formatDate, orderName, type Order, type Product } from "./config";
+import { isAdFree } from "./model";
 
 const Membership = lazy(() => import("./Membership").then(m => ({ default: m.Membership })));
 const Purchases = lazy(() => import("./Purchases").then(m => ({ default: m.Purchases })));
@@ -32,15 +33,27 @@ export function useCommerce() {
       }
       back();
     }
-    push(<Checkout product={product} close={back} success={finish} details={order => finish(order, true)} />, { modal: true });
+    push(<Checkout product={product} fromPlayer={!!returnToPlayer} close={back} success={finish}
+      details={order => finish(order, true)} />, { modal: true });
+  }
+  function goVip() {
+    // A guest can sign in with an already active plan. Keep the player mounted
+    // throughout login and checkout. Only a confirmed payment grants VIP.
+    requestLogin(() => {
+      if (isAdFree()) return;
+      checkout({ kind: "vip" }, (order, view) => {
+        if (view) push(<PurchaseDetails id={order.id} />);
+        else if (order.status === "Successful" && order.expiresAt) notify("VIP active until " + formatDate(order.expiresAt));
+      });
+    }, { preservePlayback: true });
   }
   return {
-    checkout,
+    checkout, goVip,
     membership: () => requestLogin(() => push(<Membership />)),
     purchases: () => requestLogin(() => push(<Purchases />)),
     details: (id: string) => push(<PurchaseDetails id={id} />),
     help: (order: Order) => push(<FeedbackForm purchase={{
-      id: order.id, kind: order.kind, amount: order.amount, method: order.method,
+      id: order.id, kind: order.kind, amount: order.amount, method: order.method, productName: orderName(order),
     }} />),
   };
 }

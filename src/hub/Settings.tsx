@@ -59,7 +59,7 @@ function Confirm({ logout = false }: { logout?: boolean }) {
     <BottomSheet className="account-confirm settings-confirm" label={title} onClose={back}>
       <div className="sheet-scroll">
         <h2>{title}</h2>
-        {!logout && <p>This clears your viewing history and playback progress. Your saved dramas and episode alerts will stay.</p>}
+        {!logout && <p>This clears your viewing history and playback progress. Your saved dramas and notification preferences will stay.</p>}
         <div>
           <button onClick={back}>Cancel</button>
           <button onClick={confirm}>{logout ? "Log out" : "Clear"}</button>
@@ -101,7 +101,7 @@ function Privacy() {
     <HubPage title="Privacy settings">
       <article className="policy-reader privacy-intro">
         <section><h3>On this device</h3>
-          <p>As a guest, your watch history, saved dramas, episode alerts and feedback stay on this device.</p></section>
+          <p>As a guest, your watch history, saved dramas, notification preferences and feedback stay on this device.</p></section>
         <section><h3>When you log in</h3>
           <p>A new account takes over your guest library and alerts. An existing account restores its own data. Guest feedback stays on this device.</p></section>
         <section><h3>Manage your data</h3>
@@ -141,7 +141,8 @@ export function Notifications() {
   return (
     <HubPage title="Notifications">
       <Group title="Push notifications">
-        <Switch label="New episode notifications" checked={prefs.episodes} change={value => setPreference("episodes", value)} />
+        <Switch label="New Episodes" checked={prefs.episodes} change={value => setPreference("episodes", value)} />
+        <p className="episode-preference">Get notified when your saved series release new episodes.</p>
         <Switch label="Comment replies" checked={prefs.replies} change={value => setPreference("replies", value)} />
         <Switch label="System notifications" checked={prefs.system} change={value => setPreference("system", value)} />
       </Group>

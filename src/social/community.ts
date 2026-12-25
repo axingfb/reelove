@@ -2,6 +2,7 @@ import { useMemo, useSyncExternalStore } from "react";
 import { currentProfile, participants, socialVersion, subscribe } from "../auth/device";
 import type { Profile } from "../auth/demo";
 import { catalog } from "../data";
+import { appConfig } from "../app.config";
 import { feed, showFor, type Entry } from "../player/config";
 import { social, updateSocial } from "./reactions";
 import type { Post } from "./model";
@@ -126,7 +127,8 @@ export function postComment(entry: Entry, text: string, reply?: CommentItem): Re
     showId: entry.show.id, episode: entry.episode, createdAt, text: text.trim(),
     review: scenario === "comment-review" || undefined,
     parentId: reply?.parentId ?? reply?.id,
-    replyId: reply?.id, replyTo: reply?.author.name, quote: reply?.text.slice(0, 140),
+    replyId: reply?.id, replyTo: reply?.author.name,
+    quote: reply && Array.from(reply.text).slice(0, appConfig.social.quoteLimit).join(""),
   };
   updateSocial({ posts: [post, ...(social().posts ?? [])] });
   return { item: { ...post, author, mine: true, score: 0 } };

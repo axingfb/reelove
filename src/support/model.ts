@@ -1,7 +1,8 @@
 import { useMemo, useSyncExternalStore } from "react";
 import { currentLibrary, currentProfile, participants, subscribe, updateLibrary } from "../auth/device";
 import { demoAccounts, type Profile } from "../auth/demo";
-import { formatDate, gifts, membership, type Order } from "../commerce/config";
+import { appConfig } from "../app.config";
+import { formatDate, orderName, membership, type Order } from "../commerce/config";
 import { useOrders } from "../commerce/model";
 import { catalog } from "../data";
 import { showFor } from "../player/config";
@@ -11,7 +12,7 @@ import { samples, viewerProfile } from "../social/threads";
 export const issues = ["Playback", "Account", "Subscription", "Payment", "Comments", "Other"] as const;
 export type Issue = typeof issues[number];
 export type CommentContext = { showId: string; episode: number; commentId: string };
-export type PurchaseContext = Pick<Order, "id" | "kind" | "amount" | "method">;
+export type PurchaseContext = Pick<Order, "id" | "kind" | "amount" | "method" | "productName">;
 export type Feedback = {
   id: string;
   issue: Issue;
@@ -103,10 +104,10 @@ function transactions(orders: Order[], since: number): Notice[] {
       messages.push({
         id: orderId === "SD-812401" ? "vip" : "vip-" + orderId,
         type: "vip", orderId, time: paidAt, title: "VIP activated",
-        text: `Your Monthly VIP purchase was successful. Membership through ${formatDate(order.expiresAt)}.`,
+        text: `Your ${orderName(order)} purchase was successful. Membership through ${formatDate(order.expiresAt)}.`,
       });
       if (plan.active && order.expiresAt === plan.expiresAt && order.status === "Successful" &&
-        (orderId === "SD-812401" || order.expiresAt - Date.now() <= 3 * day)) {
+        (orderId === "SD-812401" || order.expiresAt - Date.now() <= appConfig.vip.expiryReminderDays * day)) {
         messages.push({ id: orderId === "SD-812401" ? "expires" : "expires-" + orderId,
           type: "expiring", orderId, time: Math.max(paidAt, since - 48 * minute), title: "VIP expires soon",
           text: `Your VIP ends on ${formatDate(order.expiresAt)}. Extend it to keep your benefits.` });
@@ -114,7 +115,7 @@ function transactions(orders: Order[], since: number): Notice[] {
     } else if (order.kind === "tip") {
       messages.push({ id: orderId === "SD-812406" ? "tip" : "tip-" + orderId, orderId,
         type: "tip", time: paidAt, title: "Tip sent",
-        text: `You sent ${gifts[order.gift].name} to support ${catalog[order.showId].title}. Thank you!` });
+        text: `You sent ${orderName(order)} to support ${catalog[order.showId].title}. Thank you!` });
     }
     if (refundedAt) {
       const sample = orderId === "SD-812404";

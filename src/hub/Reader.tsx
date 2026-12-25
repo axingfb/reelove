@@ -8,14 +8,14 @@ const chapters: Record<Policy, [string, string][]> = {
   "Terms of Service": [
     ["Watching ShortDrama", "Choose any available episode to start watching. You can browse the catalog, save dramas and keep a watch history as a guest. An episode’s availability can change after you save it."],
     ["Using an account", "Log in to post a comment or manage your account. Choose a nickname you’re comfortable sharing with other viewers. Keep your verification code private and log out when using a shared device."],
-    ["Saving your place", "When you create an account, your guest watch history, saved dramas and episode alerts move to the new account. When you sign in to an existing account, you’ll see its own library."],
+    ["Saving your place", "When you create an account, your guest watch history, saved dramas and notification preferences move to the new account. When you sign in to an existing account, you’ll see its own library."],
     ["Sharing dramas", "Use the share menu to send someone a link to a drama or episode. Your personal viewing history and account details stay out of the link."],
     ["Community participation", "Please follow the Community Guidelines when posting or replying. A comment may be reviewed before it appears to others. You can delete your own comments from My comments."],
     ["Membership and payments", "Membership and payment information shown in this preview is for demonstration. No charges are made. You can review the example notices in your Inbox."],
     ["Questions about the service", "Open Help & feedback from Me to browse common questions or describe a problem. Include the drama title and episode number when reporting a playback issue."],
   ],
   "Privacy Policy": [
-    ["Guest activity", "This preview keeps your watch history, playback position, saved dramas and episode alerts in this browser. Other people who use the same browser may be able to see your guest activity."],
+    ["Guest activity", "This preview keeps your watch history, playback position, saved dramas and notification preferences in this browser. Other people who use the same browser may be able to see your guest activity."],
     ["Account information", "Your nickname and photo appear next to your comments. The account management screen shows a masked phone number and which sign-in methods are linked. This demo uses simulated verification and authorization."],
     ["Your library", "New accounts take over the current guest library. Returning accounts open their own library and leave guest records on this device. Logging out restores any remaining guest records."],
     ["Notifications", "The notification permission belongs to the device. Each account keeps its own notification preferences. Turning off a push category doesn’t mark Inbox messages as read."],

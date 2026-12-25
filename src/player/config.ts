@@ -1,3 +1,4 @@
+import { appConfig } from "../app.config";
 import { catalog, type Drama } from "../data";
 
 type Position = { episode: number; seconds: number };
@@ -21,35 +22,35 @@ const series01 = Object.fromEntries(Array.from({ length: catalog.manila.episodes
 
 // Only these six dramas have a For You clip. Episode counts and availability
 // come from the same catalog as Explore, including the ten individual files.
-function recommend(id: string, media: Media, episode: number, start: number, end: number): Recommendation {
-  return { ...catalog[id], ...media, highlight: { episode, start, end } };
+function recommend(id: keyof typeof appConfig.recommendations.clips, media: Media): Recommendation {
+  return { ...catalog[id], ...media, highlight: appConfig.recommendations.clips[id] };
 }
 
 export const feed = [
   recommend("vow", {
     video: "./video/vow.mp4", format: "portrait", duration: 80,
     counts: [48600, 1204, 8361, 2596],
-  }, 8, 13, 38),
+  }),
   recommend("manila", {
     video: series01[1], sources: series01, format: "landscape",
     counts: [26300, 832, 5470, 1185],
-  }, 1, 0, 34),
+  }),
   recommend("summer", {
     video: "./video/summer.mp4", format: "portrait", duration: 80,
     counts: [39100, 962, 6308, 1729],
-  }, 2, 6, 26),
+  }),
   recommend("heiress", {
     video: "./video/heiress.mp4", format: "portrait", duration: 80,
     counts: [72500, 2018, 18600, 3972],
-  }, 36, 18, 45),
+  }),
   recommend("moon", {
     video: "./video/moon.mp4", format: "landscape", duration: 80,
     counts: [56200, 1392, 9528, 2708],
-  }, 35, 12, 36),
+  }),
   recommend("mistake", {
     video: "./video/mistake.mp4", format: "portrait", duration: 80,
     counts: [31700, 865, 4262, 1320],
-  }, 6, 7, 32),
+  }),
 ];
 
 // Remaining catalog titles reuse local demo footage, never a recommendation offset.
@@ -69,13 +70,13 @@ export function showFor(drama: Drama): Show {
   };
 }
 
-export const speeds = [0.5, 1, 1.25, 1.5, 2];
-export const countdownSeconds = 3;
+export const { speeds, countdownSeconds, holdSpeed } = appConfig.player;
 
 type Preview = { id: string; state?: DemoState } & Partial<Position>;
 // 预览地址加 ?demo=next 等参数即可直达各场景。评审模式在 ?readmode=2 之后加 &demo=next。
 const previews: Record<string, Preview> = {
-  clip: { id: "vow", seconds: 36 },
+  clip: { id: "vow", seconds: Math.max(appConfig.recommendations.clips.vow.start,
+    appConfig.recommendations.clips.vow.end - countdownSeconds - 1) },
   next: { id: "vow", seconds: 75 },
   wide: { id: "manila" },
   ongoing: { id: "vow", episode: 12, seconds: 76 },
@@ -89,7 +90,7 @@ const previews: Record<string, Preview> = {
   loading: { id: "manila", state: "loading" },
 };
 
-export type Entry = Position & { panel?: "gift" | "episodes"; show: Show; state?: DemoState; paused?: boolean; previewUntil?: number; discussion?: "drama" };
+export type Entry = Position & { adPreview?: boolean; panel?: "gift" | "episodes"; show: Show; state?: DemoState; paused?: boolean; previewUntil?: number; discussion?: "drama" };
 
 export function clipEntry(show: Recommendation): Entry {
   const { episode, start, end } = show.highlight;

@@ -1,4 +1,4 @@
-import { useLayoutEffect, useRef, useState, useSyncExternalStore } from "react";
+import { useLayoutEffect, useRef, useState, useSyncExternalStore, type RefObject } from "react";
 import { CheckCircleIcon, CheckSquareIcon, DeviceMobileIcon, SquareIcon } from "@phosphor-icons/react";
 import { HubPage, useHub } from "../hub/Hub";
 import { BottomSheet } from "../player/EpisodeSheet";
@@ -55,7 +55,7 @@ function DeleteAccount() {
           <h3>What you’ll lose</h3>
           <ul>
             <li>Your profile and access through all linked login methods.</li>
-            <li>Your watch history, saved dramas, comments, likes and episode alerts.</li>
+            <li>Your watch history, saved dramas, comments, likes and notification preferences.</li>
             <li>Your VIP benefits and access to purchases on this account.</li>
           </ul>
           <button role="checkbox" aria-checked={accepted} onClick={() => setAccepted(!accepted)}>
@@ -68,12 +68,19 @@ function DeleteAccount() {
   );
 }
 
-function LinkSheet({ method, report }: { method: Method; report: (message: string) => void }) {
+function LinkSheet({ method, report, backStep }: {
+  method: Method; report: (message: string) => void; backStep: RefObject<(() => boolean) | null>;
+}) {
   const { back } = useHub();
   const { notify } = useAccount();
   const session = sessionVersion();
   const active = useRef(true);
   useLayoutEffect(() => () => { active.current = false; }, []);
+
+  function close() {
+    backStep.current = null;
+    back();
+  }
 
   async function complete(credential: Credential) {
     try {
@@ -88,10 +95,10 @@ function LinkSheet({ method, report }: { method: Method; report: (message: strin
       if (!active.current) return;
       report("Couldn’t link this login method. Please try again.");
     }
-    back();
+    close();
   }
 
-  return <LoginSheet link={method} complete={complete} close={back} />;
+  return <LoginSheet link={method} backStep={backStep} complete={complete} close={close} />;
 }
 
 function status(login: Login) {
@@ -103,12 +110,13 @@ export function Management() {
   const { push } = useHub();
   const { notify } = useAccount();
   const logins = useSyncExternalStore(subscribe, currentLogins);
+  const backStep = useRef<() => boolean>(null);
   const [message, setMessage] = useState("");
   const session = sessionVersion();
 
   function change(method: Method, login?: Login) {
     setMessage("");
-    if (!login) return push(<LinkSheet method={method} report={setMessage} />, { modal: true });
+    if (!login) return push(<LinkSheet method={method} report={setMessage} backStep={backStep} />, { modal: true, backStep });
     const label = method === "Phone number" ? "phone number" : method;
     push(<Confirm title={`Unlink ${label}?`} action="Unlink" confirm={() => {
       if (unlinkLogin(login, session)) notify(method + " unlinked");

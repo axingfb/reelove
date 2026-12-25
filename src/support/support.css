@@ -148,7 +148,7 @@
 }
 .feedback-source .cover { width: 42px; flex: none; }
 .feedback-source p { margin-top: 5px; color: var(--muted); font: var(--poster); }
-.feedback-images { display: flex; gap: 12px; }
+.feedback-images { display: flex; flex-wrap: wrap; gap: 12px; }
 .feedback-add, .feedback-image {
   width: min(84px, calc((100% - 24px) / 3));
   aspect-ratio: 1;

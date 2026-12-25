@@ -1,9 +1,10 @@
 import { useSyncExternalStore } from "react";
+import { appConfig } from "../app.config";
 import {
   accountOrders, changeOrders, checkExpiry, currentOrders, currentProfile, socialVersion, subscribe,
 } from "../auth/device";
 import {
-  addMonth, day, gifts, membership, partnerFor, paymentFailure, platform, scenario, vip,
+  addMonth, day, gifts, membership, partnerFor, paymentFailure, platform, restoredPlan, scenario, vip,
   type Method, type Order, type Product,
 } from "./config";
 
@@ -41,9 +42,10 @@ export function createOrder(product: Product, method: Method) {
   const createdAt = Date.now();
   const suffix = crypto.getRandomValues(new Uint32Array(1))[0].toString(36);
   const id = ("SD-" + createdAt.toString(36) + "-" + suffix).toUpperCase();
+  const offer = product.kind === "vip" ? vip : gifts[product.gift];
   const order: Order = {
     ...product, owner, id, method, partner, createdAt, status: "Processing",
-    amount: product.kind === "vip" ? vip.price : gifts[product.gift].price,
+    amount: offer.price, productName: offer.name, months: product.kind === "vip" ? vip.months : undefined,
   };
   return changeOrders(owner, orders => currentProfile()?.id === owner ? [order, ...orders] : orders)?.find(o => o.id === id);
 }
@@ -65,28 +67,36 @@ function settle({ owner, id }: Ref, result: NonNullable<Order["resolution"]>) {
       if (order.kind === "vip") {
         const plan = membership(orders, now);
         next.startsAt = plan.startsAt;
-        next.expiresAt = plan.nextExpiry;
+        next.expiresAt = addMonth(plan.startsAt, order.months);
       }
-    } else if (result === "Failed") next.failure = paymentFailure;
+    } else if (result === "Failed") next.failure = order.failure ?? paymentFailure;
     return orders.map(item => item === order ? next : item);
   })?.find(order => order.id === id);
 }
 
 let attempted = false;
+export function giftBalance(orders: readonly Order[]) {
+  if (scenario.payment === "insufficient" && !attempted) return 0;
+  const spent = orders.reduce((sum, order) =>
+    order.kind === "tip" && order.status === "Successful" ? sum + order.amount : sum, 0);
+  return Math.max(0, appConfig.seriesInteractions.giftBalance - spent);
+}
 export async function authorizeOrder(order: Order) {
   // The error scenario affects the first attempt. A deliberate retry can succeed.
   const mode = attempted ? "success" : scenario.payment;
   const manual = mode === "processing";
-  const result = mode === "failed" ? "Failed" : mode === "cancelled" ? "Cancelled" : "Successful";
-  const delay = mode === "late" ? scenario.lateMs : scenario.authorizationMs;
+  const insufficient = order.kind === "tip" && order.amount > giftBalance(currentOrders());
+  const result = mode === "failed" || insufficient ? "Failed" : mode === "cancelled" ? "Cancelled" : "Successful";
+  const delay = mode === "late" ? appConfig.payment.lateMs : appConfig.payment.authorizationMs;
   const accepted = revise(order, item => {
     if (item.status !== "Processing" || item.authorized) return item;
     attempted = true;
     return { ...item, authorized: true, settleAt: manual ? undefined : Date.now() + delay,
+      failure: insufficient ? "Insufficient balance. Add funds or choose another payment method." : undefined,
       resolution: manual ? undefined : result };
   });
   if (!accepted?.authorized || accepted.status !== "Processing") return accepted;
-  await wait(scenario.authorizationMs);
+  await wait(appConfig.payment.authorizationMs);
   if (!accepted.settleAt || mode === "late") return revise(order, item => item);
   const updated = settle(accepted, accepted.resolution ?? result);
   if (mode === "duplicate") settle(accepted, result);
@@ -96,7 +106,7 @@ export async function authorizeOrder(order: Order) {
 export async function refreshOrder(id: string) {
   const order = currentOrders().find(item => item.id === id);
   if (!order) return;
-  await wait(500);
+  await wait(appConfig.payment.refreshMs);
   if (order.status === "Processing") {
     settle(order, order.resolution ?? (scenario.refreshFails ? "Failed" : "Successful"));
   } else if (order.status === "Refunding") {
@@ -115,9 +125,10 @@ export async function refreshOrder(id: string) {
           .sort((a, b) => (a.startsAt ?? 0) - (b.startsAt ?? 0));
         for (const next of extensions) {
           if (next.startsAt !== boundary || !next.expiresAt) continue;
-          replacements.set(next.id, { ...next, startsAt: start, expiresAt: addMonth(start) });
+          const expiresAt = addMonth(start, next.months);
+          replacements.set(next.id, { ...next, startsAt: start, expiresAt });
           boundary = next.expiresAt;
-          start = addMonth(start);
+          start = expiresAt;
         }
       }
       return orders.map(item => replacements.get(item.id) ?? item);
@@ -127,7 +138,7 @@ export async function refreshOrder(id: string) {
 
 export async function restorePurchases(): Promise<"success" | "empty" | "failed"> {
   const owner = currentProfile()?.id;
-  await wait(650);
+  await wait(appConfig.payment.authorizationMs);
   if (!owner || scenario.restore === "failed") return "failed";
   if (scenario.restore === "empty") return "empty";
   const orders = changeOrders(owner, existing => {
@@ -135,7 +146,7 @@ export async function restorePurchases(): Promise<"success" | "empty" | "failed"
     if (scenario.restore !== "success" || membership(existing).active || existing.some(item => item.id === id)) return existing;
     const startsAt = Date.now() - day;
     const receipt: Order = {
-      id, owner, kind: "vip", amount: vip.price, status: "Successful",
+      id, owner, kind: "vip", ...restoredPlan, status: "Successful",
       method: platform === "ios" ? "Apple In-App Purchase" : "Google Play",
       createdAt: startsAt - 15_000, paidAt: startsAt, startsAt, expiresAt: addMonth(startsAt),
     };

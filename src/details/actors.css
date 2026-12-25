@@ -1,0 +1,207 @@
+.actor-portrait {
+  display: block;
+  width: 100%;
+  aspect-ratio: 3 / 4;
+  overflow: hidden;
+  position: relative;
+  background: #3f3636;
+}
+.actor-portrait img {
+  position: absolute;
+  width: 100%;
+  height: 100%;
+  max-width: none;
+  object-fit: cover;
+  pointer-events: none;
+}
+.cast-section h2 { font: var(--heading); margin: 0 var(--gutter) 12px; }
+.mobile-carousel.cast-list { margin-bottom: -6px; }
+.cast-list .mobile-carousel-content { gap: 12px; }
+.cast-member {
+  width: 96px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+.cast-identity {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  width: 100%;
+}
+.cast-picture {
+  width: 73px;
+  height: 73px;
+  border-radius: 50%;
+  overflow: hidden;
+  margin-bottom: 8px;
+}
+.cast-picture .actor-portrait { margin-top: -11%; }
+.cast-identity strong { font: 600 13px/18px var(--font); }
+.cast-role { margin-top: 1px; color: var(--muted); font: var(--caption); }
+.cast-role, .cast-identity strong {
+  max-width: 100%;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.actor-follow {
+  display: flex;
+  align-items: center;
+  width: 100%;
+  min-height: 44px;
+}
+.actor-follow span {
+  width: 100%;
+  background: var(--accent);
+  border-radius: var(--radius);
+  min-height: 38px;
+  display: grid;
+  place-items: center;
+  font-weight: 600;
+}
+.actor-follow[aria-pressed="true"] span { background: #38383b; }
+.cast-member .actor-follow { width: 83px; }
+.cast-member .actor-follow:not([aria-pressed="true"]) span { color: #ff93b4; background: #fe195d20; }
+.cast-member .actor-follow span { border-radius: 20px; font: 600 12px/16px var(--font); min-height: 29px; }
+
+.actor-page { position: relative; height: 100%; display: flex; flex-direction: column; container-type: inline-size; }
+.actor-page > header {
+  position: absolute;
+  z-index: 1;
+  inset: 0 0 auto;
+  padding: calc(var(--safe-top) + 4px) 6px 4px;
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  align-items: center;
+  background: linear-gradient(to bottom, rgb(0 0 0 / 82%), rgb(0 0 0 / 44%) 68%, transparent);
+}
+.actor-page > header[data-scrolled="true"] { background: rgb(0 0 0 / 90%); }
+.actor-page > header strong { font: var(--heading); }
+.actor-page > header button {
+  width: 44px;
+  height: 44px;
+  background: rgb(0 0 0 / 45%);
+  border-radius: 50%;
+}
+.actor-page > .scroll {
+  position: relative;
+  isolation: isolate;
+  overflow-anchor: none;
+  padding: calc(var(--safe-top) + 90px) var(--gutter) calc(var(--safe-bottom) + 24px);
+  scroll-padding-top: calc(var(--safe-top) + 54px);
+}
+.actor-background {
+  position: absolute;
+  inset: 0 0 auto;
+  height: calc(var(--safe-top) + 285px);
+  z-index: -1;
+  overflow: hidden;
+  pointer-events: none;
+  background: var(--bg);
+}
+.actor-background .actor-portrait {
+  position: absolute;
+  top: 34%;
+  transform: translateY(-37%);
+  filter: saturate(.7);
+}
+.actor-background::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(rgb(0 0 0 / 25%), rgb(0 0 0 / 35%) 31%, rgb(0 0 0 / 82%) 74%, var(--bg));
+}
+.actor-info {
+  display: grid;
+  grid-template-columns: min(34cqw, 141px) 1fr;
+  align-items: end;
+  gap: 24px;
+  margin-left: 5px;
+}
+.actor-photo {
+  background: #faf8f6;
+  padding: 5px 5px 12px;
+  transform: rotate(-4deg);
+}
+.actor-photo::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  inset: 5px -4px 4px 6px;
+  transform: rotate(9deg);
+  background: rgb(244 237 234 / 32%);
+}
+.actor-info h1 { font: 700 25px/31px var(--font); text-shadow: var(--shadow); overflow-wrap: anywhere; }
+.actor-stats { margin: 13px 0 10px; display: flex; gap: 22px; font: 400 12px/17px var(--font); color: var(--subtle); }
+.actor-stats strong {
+  display: block;
+  font: var(--heading);
+  color: white;
+  font-variant-numeric: tabular-nums;
+}
+.actor-page .synopsis { margin: 20px 0 14px; }
+.filmography-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 7px;
+}
+.filmography-header h2 { font: var(--heading); }
+.filmography-header button {
+  position: relative;
+  color: var(--muted);
+  font: var(--poster);
+  padding-inline: 9px;
+  min-height: 44px;
+}
+.filmography-header button:last-child { margin-right: -9px; }
+.filmography-header button[aria-pressed="true"] { color: white; font-weight: 700; }
+.filmography-header button[aria-pressed="true"]::after {
+  content: "";
+  position: absolute;
+  inset: auto calc(50% - 12px) 6px;
+  height: 2px;
+  background: var(--accent);
+  border-radius: 2px;
+}
+@container (max-width: 350px) {
+  .actor-info { gap: 18px; }
+  .actor-info h1 { font: var(--title); }
+  .actor-stats { gap: 18px; margin: 9px 0; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .actor-page button, .cast-section button { transition: transform .15s ease; }
+  .actor-follow span { transition: background-color .15s; }
+  .actor-page button:active, .cast-section button:active { transform: scale(.97); }
+  @media (hover: hover) {
+    .cast-identity:hover, .actor-page .drama-card:hover { transform: translateY(-2px); }
+    .actor-follow:hover { filter: brightness(1.14); }
+  }
+}
+
+.following-page li { display: flex; align-items: center; }
+.following-page li + li { border-top: 1px solid #222; }
+.following-profile {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  text-align: left;
+  min-height: 84px;
+  padding: 12px 8px 12px 0;
+}
+.following-profile .cast-picture { width: 54px; height: 54px; flex: none; margin: 0; }
+.following-profile strong { display: block; font: var(--heading); margin-bottom: 4px; }
+.following-profile > span:last-child > span { display: block; color: var(--muted); font: 400 12px/17px var(--font); }
+.following-page .actor-follow { width: 88px; flex: none; }
+.following-page .actor-follow span { min-height: 33px; border-radius: 20px; font: 600 13px/18px var(--font); }
+.following-empty { height: 100%; display: grid; place-content: center; justify-items: center; text-align: center; }
+.following-empty svg, .following-empty p { color: var(--muted); }
+.following-empty h3 { font: var(--heading); margin: 16px 0 6px; }
+.following-empty p { max-width: 260px; text-wrap: balance; }
+@media (max-width: 374px) {
+  .following-profile { gap: 9px; }
+  .following-profile .cast-picture { width: 46px; height: 46px; }
+  .following-page .actor-follow { width: 78px; }
+}

@@ -1,5 +1,6 @@
 import { CaretDownIcon, CaretRightIcon } from "@phosphor-icons/react";
 import { HubPage, useHub } from "../hub/Hub";
+import { vip, benefitSummary, planDuration } from "../commerce/config";
 import { FeedbackForm, FeedbackList } from "./Feedback";
 
 const questions = [
@@ -14,17 +15,17 @@ const questions = [
   ["How do I log in?",
     "Open Me and tap Log in. Enter your phone number and the verification code, or use Facebook, Google or Apple. Use the same method each time, or link another one in Account management."],
   ["What happens to my guest history when I log in?",
-    "A new account takes over your guest watch history, saved dramas and episode alerts. An existing account opens its own list. Log out to see the guest list you left on this device."],
+    "A new account takes over your guest watch history, saved dramas and notification preferences. An existing account opens its own list. Log out to see the guest list you left on this device."],
   ["How do I get alerts for new episodes?",
-    "Tap Notify me in Episodes for an ongoing drama. To receive alerts, allow notifications on this device and turn on New episode notifications under Me, then Episode alerts."],
+    "Save a series and turn on New Episodes under Me → Settings → Notifications. Allow notifications on this device."],
   ["How do I stop alerts for just one drama?",
-    "Open Episode alerts in Me and tap the bell next to the title. The drama stays in your saved list if you bookmarked it."],
+    "Remove the series from My List to stop receiving its updates."],
   ["What’s included with VIP?",
-    "Monthly VIP includes ad-free viewing, a comment badge and an exclusive avatar frame. Tap Monthly VIP in Me to check the expiry date. Each purchase adds one month. There’s no automatic renewal."],
+    `${benefitSummary}. Tap ${vip.name} in Me to check the expiry date. Each purchase adds ${planDuration()}. There’s no automatic renewal.`],
   ["Can I use VIP on another device?",
-    "Log in with the same ShortDrama account to see your VIP status and purchases. If an app purchase is missing, open Monthly VIP and tap Restore purchases."],
+    `Log in with the same ShortDrama account to see your VIP status and purchases. If an app purchase is missing, open ${vip.name} and tap Restore purchases.`],
   ["How do I send a gift?",
-    "Open Episodes in the player and tap Tip on a participating drama. Choose a gift, log in if asked, then check the amount and recipient before you pay. Gifts and Boosts are separate."],
+    "Open the series details and tap Send Gift on a participating drama. Choose a gift, log in if asked, then check the amount and recipient before you pay. Gifts and Boosts are separate."],
   ["Where can I find my receipts?",
     "Go to Me and open Purchases. Choose VIP or Tips to filter your orders. Tap an order to check its payment method, amount and status."],
   ["Why is my payment still processing?",

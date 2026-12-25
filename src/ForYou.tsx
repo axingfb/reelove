@@ -1,20 +1,28 @@
 import { useEffect, useEffectEvent, useLayoutEffect, useRef, useState, type WheelEvent } from "react";
-import { FastForwardIcon, PlayIcon, SpinnerGapIcon } from "@phosphor-icons/react";
+import { PlayIcon, SpinnerGapIcon } from "@phosphor-icons/react";
 import { Gifts, Thanks } from "./commerce/Gifts";
-import { partnerFor, scenario, type GiftId } from "./commerce/config";
+import { scenario, type GiftId } from "./commerce/config";
 import { useCommerce } from "./commerce/routes";
+import { useToast } from "./Toast";
 import { timestamp } from "./data";
-import { countdownSeconds, feed, firstEntry, type Entry, type Show } from "./player/config";
+import { useAccount } from "./auth/Account";
+import { useMembership } from "./commerce/model";
+import { Commercial } from "./player/Commercial";
+import { consumeAd, episodeAd, episodeDue, feedAd, initialAd, recordEpisode, recordImpression, type Placement } from "./player/advertising";
+import { firstRecommendation, ignoreDrama, nextRecommendation, recordCompletion } from "./player/recommendations";
+import { countdownSeconds, feed, type Entry, type Show } from "./player/config";
 import { feedEntry, progressFor, resumeEntry } from "./player/progress";
 import { Controls, Ending, SpeedMenu } from "./player/Controls";
 import { EpisodeSheet } from "./player/EpisodeSheet";
 import { GestureView } from "./player/Gestures";
 import { useLayers, type Layer } from "./player/useLayers";
 import { usePlayback } from "./player/usePlayback";
+import { useFeedMotion } from "./player/useFeedMotion";
 import { Comments } from "./social/Comments";
 import { ShareSheet } from "./social/Share";
 import { recordShare } from "./social/reactions";
-import { useCovered } from "./hub/Hub";
+import { useCovered, useHub } from "./hub/Hub";
+import { DramaPage } from "./details/DramaPage";
 import { mobileNetwork, usePreferences } from "./hub/preferences";
 import { MobileWarning } from "./player/MobileWarning";
 
@@ -38,60 +46,142 @@ export function Player(props: PlayerProps) {
 }
 
 function VideoPlayer({ active, start, onExit, focusComment, resumeFrom }: PlayerProps) {
-  const [entry, setEntry] = useState(() => start ?? firstEntry());
-  const [feedShow, setFeedShow] = useState(() => feed.find(item => item.id === entry.show.id) ?? feed[0]);
+  const [entry, setEntry] = useState(() => start ?? firstRecommendation());
+  const [feedShow, setFeedShow] = useState(entry.show);
+  const { push } = useHub();
+  const detailsAfterExit = useRef(false);
+  const returnPlaying = useRef(false);
+  const [skipClip, setSkipClip] = useState(false);
+  const [placement, setPlacement] = useState(() => initialAd(start));
+  const { active: vip } = useMembership();
+  const { loggingIn } = useAccount();
+  const interrupted = useCovered(true) || loggingIn;
+  const advancing = useRef(false);
+  const consumed = useRef<Placement>(undefined);
+  const watchedToEnd = useRef(false);
+  const upgrade = useRef<Entry>(undefined);
+  const automaticOffer = useRef(scenario.demo === "ad-upgrade" && !!start);
+  const [offerPending, setOfferPending] = useState(false);
   const [clear, setClear] = useState(false);
-  const [notice, setNotice] = useState("");
+  const { toast, notify: setNotice } = useToast();
   const resumeOnClose = useRef(false);
+  const skipDrama = useRef(false);
+  function lockRate(rate: number) {
+    playback.setSpeed(rate);
+    setNotice(rate === 1 ? "Normal speed restored" : rate + "x speed locked");
+  }
   const lastWheel = useRef(0);
   const { show, episode } = entry;
   const wide = show.format === "landscape";
   const layers = useLayers(dismiss, !!start);
   const { dedicated, expanded, top, back, open } = layers;
-  const { checkout, details } = useCommerce();
+  const { checkout, details, goVip } = useCommerce();
   const [thanks, setThanks] = useState<GiftId>();
   const receipt = useRef<string>(undefined);
   const comments = top === "comments";
   const modal = top === "gift" || top === "episodes" || top === "speed" || top === "share" || comments;
+  // Comments unmount the controls and sharing covers them. Animate the net
+  // change when the viewer can see the action rail again.
+  const [beforeComments, setBeforeComments] = useState<number>();
+  const [beforeShare, setBeforeShare] = useState<number>();
+  useEffect(() => {
+    if (!comments) setBeforeComments(undefined);
+    if (top !== "share") setBeforeShare(undefined);
+  }, [comments, top]);
   const [targetComment, setTargetComment] = useState(focusComment);
   const hasNext = episode < show.episodes && !show.unavailable?.includes(episode + 1);
-  const playback = usePlayback(entry, active, finish, () => { resumeOnClose.current = false; });
+  const playback = usePlayback(entry, active && !placement, finish,
+    () => { resumeOnClose.current = false; },
+    dedicated ? undefined : seconds => setSkipClip(seconds >= (entry.previewUntil ?? 0)));
   const { video, phase, manual, time, duration, target, holding, pause, play, cancelIfEnding } = playback;
   const covered = useCovered();
+  const motion = useFeedMotion(layers.host, video, entry, feedShow,
+    active && !dedicated && !expanded && !interrupted && !modal && !placement);
+  const adjacent = motion.neighbor;
   const resumeAfterPage = useRef(false);
+  const beforePage = useRef<Entry>(undefined);
   // Keep the same decoder and comments mounted when opening a support form
   // or reading the guidelines. Only resume a video that had been playing.
   useLayoutEffect(() => {
+    if (placement || upgrade.current) return;
     if (covered && active) {
-      resumeAfterPage.current = !video.current?.paused || (phase === "loading" && !entry.paused);
+      resumeAfterPage.current ||= !video.current?.paused || (phase === "loading" && !entry.paused);
+      beforePage.current = feedEntry(show);
       pause();
-    } else if (resumeAfterPage.current) {
+    } else if (beforePage.current) {
+      const resume = resumeAfterPage.current && active;
       resumeAfterPage.current = false;
-      if (active) play();
+      const latest = feedEntry(show);
+      // A player opened from this series may have changed the episode while
+      // we were covered. Do not overwrite it with the old decoder's clock.
+      if (active && !modal && latest !== beforePage.current && latest.previewUntil === undefined &&
+        (latest.episode !== episode || Math.abs(latest.seconds - video.current!.currentTime) > .1)) {
+        change({ ...latest, paused: !resume });
+      } else if (resume) play();
+      beforePage.current = undefined;
     }
   }, [covered, active]);
-  // Refresh a stale, paused episode when returning from a different player.
-  // A highlight keeps its own clock unless the drama's history was deleted.
+  // Only re-rank on a new feed visit. A payment sheet, login, or landing
+  // page must leave both the decoder and the ad at exactly the same place.
+  const visited = useRef(false);
   const refreshFeed = useEffectEvent(() => {
-    if (start || dedicated) return;
-    const latest = feedEntry(feedShow);
-    if (playback.needsRefresh(latest)) setEntry({ ...latest, paused: true });
+    if (start || dedicated || placement) return;
+    const latest = firstRecommendation(true);
+    if (latest.show.id !== show.id || latest.episode !== episode || playback.needsRefresh(latest)) {
+      setFeedShow(latest.show);
+      change({ ...latest, paused: true });
+    }
   });
   useLayoutEffect(() => {
-    if (active) refreshFeed();
+    if (active && visited.current) refreshFeed();
+    if (active) visited.current = true;
   }, [active]);
 
   const playing = phase === "playing" || phase === "waiting";
   const remaining = Math.ceil(duration - time);
-  const countdown = !dedicated && hasNext && !manual && playing && remaining > 0
-    && remaining <= countdownSeconds && target === undefined;
+  const inTail = hasNext && !manual && playing && remaining > 0 && remaining <= countdownSeconds
+    && target === undefined && !placement && !modal;
+  const highlight = feed.find(item => item.id === show.id)?.highlight;
+  const clipEnd = !dedicated && !skipClip && entry.previewUntil !== undefined &&
+    entry.seconds < entry.previewUntil && highlight?.episode === episode ? entry.previewUntil : undefined;
+  const full = clipEnd !== undefined && time >= (highlight?.start ?? 0);
+  const seconds = Math.ceil((full ? clipEnd : duration) - time);
+  const feedReady = !dedicated && active && !placement && !interrupted && !modal && target === undefined;
+  const countdown = feedReady && !manual && (playing || phase === "paused") &&
+    (full || hasNext) && seconds > 0 && seconds <= countdownSeconds;
+  useLayoutEffect(() => {
+    if (clipEnd === undefined || time < clipEnd || target !== undefined ||
+      (video.current?.currentTime ?? 0) < clipEnd) return;
+    setSkipClip(true);
+    if (feedReady && playing && !manual && !video.current?.paused && !motion.dragging()) episodes();
+  }, [clipEnd, time, target, feedReady, playing, manual]);
+  const adNotice = dedicated && inTail && !vip && (offerPending || episodeDue(true));
   const ended = phase === "ended" && target === undefined;
-
+  useLayoutEffect(() => {
+    if (!dedicated && active && !placement && !vip) recordImpression(show.id);
+  }, [show.id, active, dedicated, placement, vip]);
+  useLayoutEffect(() => {
+    if (active && !interrupted && placement && vip) leaveAd();
+    if (!upgrade.current || interrupted || !active) return;
+    const destination = upgrade.current;
+    upgrade.current = undefined;
+    if (vip) change(destination);
+    else playback.resumeAfterCheckout();
+  }, [interrupted, vip, active, placement]);
   useEffect(() => {
-    if (!notice) return;
-    const timeout = window.setTimeout(() => setNotice(""), 2000);
-    return () => window.clearTimeout(timeout);
-  }, [notice]);
+    if (adNotice && automaticOffer.current) {
+      automaticOffer.current = false;
+      buyFromNotice();
+    }
+  }, [adNotice]);
+  function buyFromNotice() {
+    if (upgrade.current) return;
+    upgrade.current = { show, episode: episode + 1, seconds: 0 };
+    setOfferPending(true);
+    playback.pauseForOverlay();
+    goVip();
+  }
+
 
   useEffect(() => {
     if (phase === "ended" || phase === "error" || phase === "blocked" || !active) setClear(false);
@@ -100,17 +190,38 @@ function VideoPlayer({ active, start, onExit, focusComment, resumeFrom }: Player
 
   function dismiss(layer: Layer) {
     if (layer === "player") {
-      pause();
-      playback.cancel();
+      if (!start) motion.begin("return");
+      const resume = !start && returnPlaying.current && active;
+      if (!resume) pause();
+      if (!start && (show !== feedShow || placement)) {
+        change({ ...feedEntry(feedShow), paused: !resume });
+      } else if (resume && phase === "paused") play();
+      cancelIfEnding();
       setClear(false);
       setNotice("");
-      if (onExit) onExit();
-      else if (show !== feedShow) setEntry({ ...feedEntry(feedShow), paused: true });
+      if (placement) {
+        setPlacement(undefined);
+        advancing.current = false;
+      }
+      onExit?.();
     } else if (layer === "comments") {
       cancelIfEnding();
       setTargetComment(undefined);
     } else if (layer === "gift" || layer === "episodes" || layer === "speed" || layer === "share") {
-      if (resumeOnClose.current) play();
+      if (layer === "speed") playback.closeSpeedMenu();
+      if (layer === "speed" && skipDrama.current) {
+        skipDrama.current = false;
+        resumeOnClose.current = false;
+        ignoreDrama(show.id);
+        motion.begin("up");
+        switchDrama(1);
+        setNotice("We'll show you fewer dramas like this.");
+        return;
+      }
+      // The picker can link to details. Keep the video paused across both
+      // layers and resume only after returning from the detail page.
+      if (layer === "episodes" && detailsAfterExit.current) resumeAfterPage.current = resumeOnClose.current;
+      else if (resumeOnClose.current) play();
       if (receipt.current) {
         details(receipt.current);
         receipt.current = undefined;
@@ -119,10 +230,13 @@ function VideoPlayer({ active, start, onExit, focusComment, resumeFrom }: Player
     }
   }
 
-  function panel(layer: "episodes" | "speed" | "share" | "gift") {
-    cancelIfEnding();
+  function panel(layer: "episodes" | "speed" | "share") {
     resumeOnClose.current = !video.current!.paused || phase === "loading";
-    pause();
+    if (layer === "speed") playback.pauseForOverlay();
+    else {
+      cancelIfEnding();
+      pause();
+    }
     open(layer);
   }
 
@@ -149,12 +263,58 @@ function VideoPlayer({ active, start, onExit, focusComment, resumeFrom }: Player
 
   function episodes() {
     if (dedicated) return panel("episodes");
+    enterPlayer();
+  }
+
+  function enterPlayer() {
+    motion.begin("open");
+    returnPlaying.current = playing || phase === "ended" || phase === "loading";
+    setSkipClip(true);
     playback.enterPlayer();
     open("player");
   }
 
+  function showDetails() {
+    if (top === "episodes" || expanded) {
+      detailsAfterExit.current = true;
+      back();
+      return;
+    }
+    push(<DramaPage drama={show} />);
+  }
+
+  // Unwind the picker and fullscreen in order before pushing details.
+  useLayoutEffect(() => {
+    if (!detailsAfterExit.current || top === "episodes") return;
+    if (expanded) return back();
+    const ready = () => {
+      if (document.fullscreenElement) return;
+      detailsAfterExit.current = false;
+      showDetails();
+    };
+    ready();
+    if (!detailsAfterExit.current) return;
+    document.addEventListener("fullscreenchange", ready);
+    return () => document.removeEventListener("fullscreenchange", ready);
+  }, [expanded, top]);
+
+  function cancelCountdown() {
+    if (full) setSkipClip(true);
+    else playback.cancel();
+  }
+
+  function playCountdownTarget() {
+    if (!full) return nextEpisode();
+    enterPlayer();
+    if (phase === "paused") play();
+  }
+
   function change(next: Entry) {
+    advancing.current = false;
+    watchedToEnd.current = false;
+    setOfferPending(false);
     setNotice("");
+    setSkipClip(false);
     setEntry(next);
     if (expanded && next.show.format === "portrait") back();
   }
@@ -168,33 +328,75 @@ function VideoPlayer({ active, start, onExit, focusComment, resumeFrom }: Player
       setNotice(`Episode ${number} is unavailable.`);
       return false;
     }
-    if (!dedicated) open("player");
+    if (!dedicated) enterPlayer();
     resumeOnClose.current = false;
     change({ show, episode: number, seconds: 0 });
     return true;
   }
 
-  function finish() {
-    if (hasNext && !modal) choose(episode + 1);
+  function finish(autoplay: boolean) {
+    if (watchedToEnd.current || placement || upgrade.current) return;
+    watchedToEnd.current = true;
+    recordCompletion(entry);
+    recordEpisode();
+    if (autoplay && !modal && hasNext && !motion.dragging() && !interrupted) nextEpisode();
+  }
+
+  function nextEpisode() {
+    if (advancing.current || !hasNext || placement) return;
+    // For You always gets one uninterrupted transition into the player.
+    // A cancelled countdown may also arrive here via the manual Next button.
+    if (dedicated && watchedToEnd.current && !vip && (offerPending || episodeDue())) {
+      advancing.current = true;
+      pause();
+      setPlacement(episodeAd({ show, episode: episode + 1, seconds: 0 }));
+    } else choose(episode + 1);
+  }
+
+  function switchDrama(direction: number) {
+    const next = nextRecommendation(feedShow, direction);
+    setFeedShow(next.show);
+    change(next);
+  }
+
+  function leaveAd(direction?: number) {
+    if (!placement || consumed.current === placement) return;
+    if (placement.kind === "feed") motion.begin((direction ?? placement.direction) > 0 ? "up" : "down");
+    consumed.current = placement;
+    consumeAd(placement);
+    setPlacement(undefined);
+    if (placement.kind === "episode") change(placement.target);
+    else if (direction && direction !== placement.direction) change(feedEntry(feedShow));
+    else switchDrama(placement.direction);
   }
 
   function step(direction: number) {
-    if (modal || target !== undefined) return;
+    if (holding || modal || interrupted || target !== undefined || motion.busy()) return;
+    if (placement) {
+      if (placement.kind === "feed") leaveAd(direction);
+      return;
+    }
     cancelIfEnding();
     if (dedicated) {
+      if (direction === 1 && watchedToEnd.current && hasNext) return nextEpisode();
       if (!choose(episode + direction)) return;
     } else {
-      const next = feed[(feed.indexOf(feedShow) + direction + feed.length) % feed.length];
-      setFeedShow(next);
-      change(feedEntry(next));
+      motion.begin(direction > 0 ? "up" : "down");
+      const slot = feedAd(direction);
+      if (slot) {
+        pause();
+        setPlacement(slot);
+        return;
+      }
+      switchDrama(direction);
     }
-    if (!matchMedia("(prefers-reduced-motion: reduce)").matches) {
+    if (dedicated && !matchMedia("(prefers-reduced-motion: reduce)").matches) {
       video.current!.animate([{ translate: `0 ${direction * 16}%`, opacity: .45 }, { translate: "0 0", opacity: 1 }], 210);
     }
   }
 
   function watchRelated(next: Show) {
-    if (!dedicated) open("player");
+    if (!dedicated) enterPlayer();
     const entry = resumeEntry(next);
     // Related recommendations have no detail sheet. Replay the previous
     // episode at a gap, never jump past the unavailable one.
@@ -222,12 +424,13 @@ function VideoPlayer({ active, start, onExit, focusComment, resumeFrom }: Player
   }
 
   const classes = ["player", wide && "wide", dedicated && "dedicated", expanded && "expanded", comments && "discussing",
-    clear && "clear", ended && "finished", target !== undefined && "seeking"].filter(Boolean).join(" ");
+    holding && "accelerating", top === "episodes" && "picking", clear && "clear", ended && "finished", target !== undefined && "seeking"].filter(Boolean).join(" ");
+
+  const feedback = !holding && !clear && !placement && !modal && toast;
 
   return (
     <div className="player-host" ref={layers.host}>
       <article className={classes} aria-label={dedicated ? "Episode player" : show.title} onWheel={wheel}
-        onPointerDownCapture={() => { if (countdown) playback.cancel(); }}
         onKeyDown={event => {
           if (modal) return;
           if (event.key === "ArrowUp" || event.key === "ArrowDown") {
@@ -235,15 +438,23 @@ function VideoPlayer({ active, start, onExit, focusComment, resumeFrom }: Player
             step(event.key === "ArrowUp" ? -1 : 1);
           }
         }}>
-        <video ref={video} className="frame" playsInline preload="auto" muted={playback.muted}
+        <video ref={video} className="frame" hidden={!!placement} playsInline preload="auto" muted={playback.muted}
+          poster={motion.image(entry)}
           aria-label={`${show.title} · Ep ${episode}`} disablePictureInPicture />
-        {!comments && <GestureView key={`${show.id}-${episode}-${dedicated}-${expanded}`} playback={playback}
-          disabled={!active || modal} clear={clear} label={clear ? "Show controls" : playing ? "Pause" : "Play"}
-          onStep={step} onTap={toggle}>
+        {placement && <Commercial placement={placement} active={active && !interrupted && !vip}
+          onFinish={leaveAd} onBack={back} onUpgrade={goVip} />}
+        {!placement && !comments && <GestureView key={`${show.id}-${episode}-${dedicated}-${expanded}`} playback={playback}
+          disabled={!active || modal || interrupted} clear={clear} label={clear ? "Show controls" : playing ? "Pause" : "Play"}
+          onMenu={() => panel("speed")} onLock={lockRate} onStep={step} onTap={toggle} onDrag={!dedicated && !expanded ? motion.drag : undefined}>
+          <Controls entry={entry} layers={layers} playback={playback} notify={setNotice} clear={clear} onClear={() => setClear(!clear)}
+              onDetails={showDetails} countdown={countdown ? {
+                seconds, full, go: playCountdownTarget, cancel: cancelCountdown,
+              } : undefined}
+              beforeComments={beforeComments} beforeShare={top === "share" ? beforeShare : undefined}
+              onComments={count => { setBeforeComments(count); discuss(); }}
+              onShare={count => { setBeforeShare(count); panel("share"); }}
+              resetSpeed={() => lockRate(1)} onEpisodes={episodes} />
           {!clear && <>
-            <Controls entry={entry} layers={layers} playback={playback} notify={setNotice} onClear={() => setClear(true)}
-              onComments={discuss} onShare={() => panel("share")}
-              onEpisodes={episodes} onSpeed={() => panel("speed")} />
             {resumeFrom && entry === start && !expanded && !ended &&
               <button className="recipient-resume" onClick={() => change(resumeFrom)}>
                 Resume Ep {resumeFrom.episode} · {timestamp(resumeFrom.seconds)}
@@ -259,12 +470,13 @@ function VideoPlayer({ active, start, onExit, focusComment, resumeFrom }: Player
                   <button onClick={() => change({ show, episode, seconds: time })}>Retry</button>
                 </div>}
               {ended &&
-                <Ending entry={entry} tip={partnerFor(show.id) ? () => panel("gift") : undefined} replay={() => change({ show, episode, seconds: 0 })}
-                  next={() => choose(episode + 1)} watch={watchRelated} share={() => panel("share")} />}
-              {countdown &&
-                <div className="tail-action countdown">
-                  <span>Next episode in {remaining}s</span>
-                  <button onClick={playback.cancel}>Cancel</button>
+                <Ending entry={entry} replay={() => change({ show, episode, seconds: 0 })}
+                  next={nextEpisode} watch={watchRelated} share={() => panel("share")}
+                  onDetails={showDetails} />}
+              {adNotice &&
+                <div className="tail-action campaign-notice">
+                  <span>Ad before Ep {episode + 1}</span>
+                  <button onClick={buyFromNotice}>Go VIP</button>
                 </div>}
               {playback.seekedToEnd && hasNext && !ended &&
                 <button className="tail-action manual-next" onClick={() => choose(episode + 1)}>Next episode</button>}
@@ -272,8 +484,7 @@ function VideoPlayer({ active, start, onExit, focusComment, resumeFrom }: Player
           </>}
           {target !== undefined &&
             <output className="seek-feedback">{timestamp(target)} <span>/ {timestamp(duration)}</span></output>}
-          {holding && <div className="hold-feedback"><FastForwardIcon size={16} weight="fill" />2x</div>}
-          {notice && <div className="player-notice" role="status">{notice}</div>}
+
         </GestureView>}
         {comments && <>
           <button className="mini-video" aria-label={playing ? "Pause" : "Play"} onClick={toggle} disabled={ended}>
@@ -284,22 +495,39 @@ function VideoPlayer({ active, start, onExit, focusComment, resumeFrom }: Player
         {top === "share" &&
           <ShareSheet entry={entry} previewTime={entry.previewUntil !== undefined && (!dedicated || !!start?.previewUntil) ? time : undefined}
             finished={ended && !show.ongoing && episode === show.episodes} close={back}
-            onShared={() => recordShare(entry)} />}
+            onShared={scope => recordShare(entry, scope)} />}
         {top === "speed" &&
-          <SpeedMenu rate={playback.rate} select={rate => { playback.setSpeed(rate); back(); }} dismiss={back} />}
+          <SpeedMenu rate={playback.rate} dismiss={back}
+            ignore={dedicated ? undefined : () => { skipDrama.current = true; back(); }}
+            select={rate => {
+              if (rate !== playback.rate) lockRate(rate);
+              back();
+            }} />}
+
+        {expanded && feedback}
         {top === "gift" && <Gifts drama={show} initial={start?.panel === "gift" ? scenario.gift : "coffee"}
           close={back} send={send} />}
         {thanks && <Thanks gift={thanks} done={() => setThanks(undefined)} />}
         {top === "episodes" &&
-          <EpisodeSheet drama={show} onTip={partnerFor(show.id) ? () => open("gift") : undefined} episode={episode} watched={Array.from(progressFor(show)?.watched ?? [])} seconds={time}
-            onClose={back} onSelect={number => { if (number !== episode) choose(number); back(); }}
-            onRestart={() => { choose(1); back(); }}
-            onResume={() => {
-              if (ended) choose(episode);
-              else resumeOnClose.current = true;
-              back();
-            }} />}
+          <EpisodeSheet drama={show} episode={episode} watched={progressFor(show)?.watched ?? []}
+            onClose={back} onDetails={showDetails}
+            onSelect={number => { if (number !== episode) choose(number); back(); }} />}
       </article>
+      {adjacent &&
+        <div aria-hidden="true" inert className={["player adjacent", adjacent.direction < 0 && "previous",
+          adjacent.entry.show.format === "landscape" && "wide"].filter(Boolean).join(" ")}>
+          {adjacent.ad ? <img className="campaign-art" src={adjacent.ad.creative.image} alt="" /> : <>
+            <img className="frame" src={motion.image(adjacent.entry)} alt="" />
+            <div className="player-view">
+              <Controls entry={adjacent.entry} layers={layers}
+                playback={{ ...playback, time: adjacent.entry.seconds, duration: adjacent.entry.show.duration ?? 0 }}
+                notify={setNotice} onClear={() => {}} onDetails={showDetails} onEpisodes={episodes}
+                onShare={() => {}} onComments={discuss} />
+            </div>
+          </>}
+        </div>}
+      <div aria-hidden="true" inert className="outgoing" ref={motion.outgoing} />
+      {!expanded && feedback}
     </div>
   );
 }

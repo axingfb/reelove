@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState } from "react";
 import { PlayIcon } from "@phosphor-icons/react";
 import { BottomSheet } from "./EpisodeSheet";
-import { firstEntry, type Entry } from "./config";
+import { firstRecommendation } from "./recommendations";
+import { type Entry } from "./config";
 
 // The simulated mobile network never starts a decoder before consent.
 // Standalone players already have a history entry. The feed needs its own
@@ -11,7 +12,7 @@ export function MobileWarning({ start, accept, onExit }: {
 }) {
   const [asking, setAsking] = useState(true);
   const proceed = useRef(false);
-  const { show } = start ?? firstEntry();
+  const { show } = start ?? firstRecommendation();
 
   useEffect(() => {
     if (!asking) return;

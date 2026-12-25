@@ -3,17 +3,20 @@ import { CheckIcon, XIcon } from "@phosphor-icons/react";
 import { Cover, IconButton } from "../components";
 import type { Drama } from "../data";
 import { BottomSheet } from "../player/EpisodeSheet";
+import { giftBalance, useOrders } from "./model";
 import { giftIds, gifts, type GiftId } from "./config";
 import "./gifts.css";
 
 type Props = {
   drama: Drama;
   initial: GiftId;
+  direct?: boolean;
   send: (gift: GiftId) => void;
   close: () => void;
 };
 
-export function Gifts({ drama, initial, send, close }: Props) {
+export function Gifts({ drama, initial, send, close, direct }: Props) {
+  const balance = giftBalance(useOrders());
   const [chosen, select] = useState(initial);
   return (
     <BottomSheet label="Support this drama" className="gift-picker" onClose={close}>
@@ -26,15 +29,15 @@ export function Gifts({ drama, initial, send, close }: Props) {
           <Cover drama={drama} />
           <div>
             <h3>{drama.title}</h3>
-            <p>Enjoyed the drama? Show your support with a gift.</p>
+            <p>Balance · ₱{balance}</p>
           </div>
         </div>
         <div className="gift-options" role="group" aria-label="Choose a gift">
           {giftIds.map(id => {
             const { name, price, image } = gifts[id];
             return (
-              <button key={id} aria-pressed={chosen === id} onClick={() => select(id)}>
-                {chosen === id && <span className="gift-check"><CheckIcon size={12} weight="bold" /></span>}
+              <button key={id} aria-pressed={direct ? undefined : chosen === id} onClick={() => direct ? send(id) : select(id)}>
+                {!direct && chosen === id && <span className="gift-check"><CheckIcon size={12} weight="bold" /></span>}
                 <img src={image} alt="" />
                 <strong>{name}</strong>
                 <span>₱{price}</span>
@@ -43,7 +46,7 @@ export function Gifts({ drama, initial, send, close }: Props) {
           })}
         </div>
       </div>
-      <button className="gift-send" onClick={() => send(chosen)}>Send Gift · ₱{gifts[chosen].price}</button>
+      {!direct && <button className="gift-send" onClick={() => send(chosen)}>Send Gift · ₱{gifts[chosen].price}</button>}
     </BottomSheet>
   );
 }

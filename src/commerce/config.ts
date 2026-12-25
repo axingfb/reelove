@@ -1,13 +1,16 @@
-// Local fixtures. No payment credentials, remote wallet calls or recurring billing.
-export const vip = { name: "Monthly VIP", price: 99 };
-export const gifts = {
-  coffee: { name: "Coffee", price: 19, image: "./gifts/coffee.svg" },
-  flowers: { name: "Flowers", price: 49, image: "./gifts/flowers.svg" },
-  crown: { name: "Crown", price: 99, image: "./gifts/crown.svg" },
-};
+import { appConfig } from "../app.config";
+
+export const [vip] = appConfig.vip.plans;
+export const { gifts } = appConfig;
+export const { feeNote } = appConfig.payment;
 export type GiftId = keyof typeof gifts;
-export const giftIds = Object.keys(gifts) as GiftId[];
-export const feeNote = "A platform fee is deducted before the remaining amount is paid to the drama’s partner.";
+export const giftIds = (Object.keys(gifts) as GiftId[]).sort((a, b) => gifts[a].order - gifts[b].order);
+export const planDuration = (months: number = vip.months) => months + (months === 1 ? " month" : " months");
+export const benefitSummary = new Intl.ListFormat("en", { style: "long" }).format(
+  vip.benefits.map(({ title }, index) => index && !title.startsWith("VIP")
+    ? title.charAt(0).toLowerCase() + title.slice(1) : title),
+);
+
 // Only listed titles have a receiving partner. Married by Mistake has none.
 const partners: Record<string, string> = {
   vow: "Lantern House Studios", heiress: "Sunset Reel Productions", manila: "Harbor Light Pictures",
@@ -22,6 +25,8 @@ export type Order = Product & {
   id: string;
   owner: string;
   amount: number;
+  productName?: string;
+  months?: number;
   method: Method;
   status: "Successful" | "Processing" | "Failed" | "Cancelled" | "Refunding" | "Refunded";
   partner?: string;
@@ -43,14 +48,13 @@ const params = new URLSearchParams(location.search);
 const target = params.get("platform") ?? params.get("app");
 export const platform = target === "android" ? "android" : target === "ios" || target === "1" ? "ios" : "h5";
 export const scenario = {
-  payment: params.get("payment") ?? "success", // processing, failed, cancelled, duplicate, late
+  payment: params.get("payment") ?? "success", // processing, failed, insufficient (gifts), cancelled, duplicate, late
   refreshFails: params.get("resolve") === "failed",
   restore: params.get("restore"), // success, empty, failed
   demo: params.get("demo"),
-  profile: params.get("profile"),
+  profile: params.get("profile") ?? (params.get("demo") === "ad-vip" ? "vip"
+    : params.get("demo") === "ad-expired" ? "expired" : null),
   gift: giftIds.find(id => id === params.get("gift")) ?? "coffee",
-  authorizationMs: 650,
-  lateMs: 12_000,
 };
 export const formatDate = (ms: number) => new Date(ms).toLocaleDateString("en-US", {
   month: "short", day: "numeric", year: "numeric",
@@ -72,6 +76,19 @@ export function addMonth(ms: number, months = 1) {
 
 export const day = 86_400_000;
 export const paymentFailure = "The payment provider couldn’t confirm this payment.";
+
+// Historical receipts predate the editable catalog. The original names,
+// prices and terms belong to the saved orders, including restored purchases.
+const oldReceipts = {
+  vip: { productName: "Monthly VIP", amount: 99, months: 1 },
+  coffee: { productName: "Coffee", amount: 19 },
+  flowers: { productName: "Flowers", amount: 49 },
+  crown: { productName: "Crown", amount: 99 },
+};
+export const restoredPlan = oldReceipts.vip;
+export const orderName = (order: Order) => order.productName ??
+  oldReceipts[order.kind === "vip" ? "vip" : order.gift].productName;
+
 export function sampleOrders(owner: string, previousExpiry?: string): Order[] {
   if (!previousExpiry) return [];
   const now = Date.now();
@@ -80,20 +97,20 @@ export function sampleOrders(owner: string, previousExpiry?: string): Order[] {
   const end = expired ? now - 3 * day : savedExpiry > now ? savedExpiry : now + 3 * day;
   const start = addMonth(end, -1);
   const plan: Order = {
-    id: "SD-812401", owner, kind: "vip", method: "Apple In-App Purchase", amount: vip.price,
+    id: "SD-812401", owner, kind: "vip", method: "Apple In-App Purchase", ...oldReceipts.vip,
     createdAt: start - 30_000, paidAt: start, startsAt: start, expiresAt: end, status: "Successful",
   };
   if (expired) return [plan];
   const tip = (id: string, gift: GiftId, showId: string, days: number, method: Method): Order => ({
     kind: "tip", owner, id: "SD-" + id, gift, showId, partner: partnerFor(showId),
-    createdAt: now - days * day, method, amount: gifts[gift].price, status: "Successful",
+    createdAt: now - days * day, method, ...oldReceipts[gift], status: "Successful",
   });
   const orders: Order[] = [
     plan,
     { ...tip("812402", "coffee", "summer", 7, "GCash"), status: "Cancelled" },
     { ...tip("812403", "flowers", "moon", 6, "Maya"), status: "Failed", failure: paymentFailure },
     { ...tip("812404", "crown", "bride", 5, "Google Play"), paidAt: now - 5 * day + 20_000,
-      status: "Refunded", refundRequestedAt: now - 4 * day, refundedAt: now - 3 * day, refundAmount: gifts.crown.price },
+      status: "Refunded", refundRequestedAt: now - 4 * day, refundedAt: now - 3 * day, refundAmount: oldReceipts.crown.amount },
     { ...tip("812405", "coffee", "manila", 4, "GCash"), paidAt: now - 4 * day + 30_000,
       refundRequestedAt: now - 2 * day, refundDenied: true },
     { ...tip("812406", "flowers", "heiress", 1, "Maya"), paidAt: now - day + 15_000 },
@@ -115,5 +132,5 @@ export function membership(orders: Order[], now = Date.now()) {
       ? order.expiresAt ?? 0 : 0)) || undefined;
   const active = !!expiresAt && expiresAt > now;
   const startsAt = Math.max(now, expiresAt ?? 0);
-  return { active, expired: !!expiresAt && !active, expiresAt, startsAt, nextExpiry: addMonth(startsAt) };
+  return { active, expired: !!expiresAt && !active, expiresAt, startsAt, nextExpiry: addMonth(startsAt, vip.months) };
 }

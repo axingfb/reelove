@@ -1,6 +1,6 @@
 import {
   createContext, Suspense, useContext, useEffectEvent, useLayoutEffect, useRef, useState,
-  useSyncExternalStore, type ReactNode,
+  useSyncExternalStore, type ReactNode, type RefObject,
 } from "react";
 import { createPortal } from "react-dom";
 import { CaretLeftIcon, SpinnerGapIcon } from "@phosphor-icons/react";
@@ -10,7 +10,7 @@ import { Player } from "../ForYou";
 import type { Entry } from "../player/config";
 import "./hub.css";
 
-type Options = { modal?: boolean; player?: boolean; reuse?: boolean };
+type Options = { modal?: boolean; player?: boolean; reuse?: boolean; backStep?: RefObject<(() => boolean) | null> };
 type Layer = Options & { id: number; content: ReactNode; trigger: Element | null; overLogin: boolean };
 type Navigation = {
   layers: Layer[];
@@ -29,10 +29,10 @@ export function useHub() {
   if (!value) throw new Error("HubProvider is missing");
   return value;
 }
-export function useCovered() {
+export function useCovered(includeModal = false) {
   const { layers } = useHub();
   const depth = useContext(Depth);
-  return layers.slice(depth).some(layer => !layer.modal);
+  return layers.slice(depth).some(layer => includeModal || !layer.modal);
 }
 
 export function HubProvider({ children, explore }: { children: ReactNode; explore: () => void }) {
@@ -78,6 +78,12 @@ export function HubProvider({ children, explore }: { children: ReactNode; explor
     const top = layers.at(-1);
     if (!top || event.state?.hub === top.id) return;
     event.stopImmediatePropagation();
+    // A multi-step sheet may use Back to return to its previous form.
+    // Restore the sheet's one history entry just as the login overlay does.
+    if (!afterLeave.current && top.backStep?.current?.()) {
+      history.pushState({ ...event.state, hub: top.id }, "");
+      return;
+    }
     const remaining = layers.findIndex(layer => layer.id === event.state?.hub) + 1;
     const trigger = layers[remaining]?.trigger;
     setLayers(layers.slice(0, remaining));

@@ -1,3 +1,4 @@
+import { useToast } from "../Toast";
 import { createPortal } from "react-dom";
 import { createContext, useContext, useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
 import { accountKey, currentProfile, sessionVersion, signIn, signOut, subscribe, updateProfile } from "./device";
@@ -9,6 +10,7 @@ import type { Login } from "./identities";
 
 type AccountContext = {
   profile: Profile | null;
+  loggingIn: boolean;
   // Continue navigation only. Sending a comment or paying must still require confirmation.
   requestLogin: (onSuccess?: () => void, options?: { preservePlayback: boolean }) => void;
   logOut: () => void;
@@ -57,30 +59,24 @@ type LoginRequest = {
 export function AccountProvider({ children }: { children: ReactNode }) {
   const { layers } = useHub();
   const profile = useSyncExternalStore(subscribe, currentProfile);
-  const [toast, setToast] = useState<{ message: string }>();
+  const { toast, notify } = useToast();
   const [login, setLogin] = useState<LoginRequest>();
   const pending = useRef<LoginRequest | undefined>(undefined);
   const backStep = useRef<() => boolean>(null);
   useKeyboardInset();
-  const notify = (message: string) => setToast({ message });
 
-  useEffect(() => {
-    if (!toast) return;
-    const timer = setTimeout(() => setToast(undefined), 1800);
-    return () => clearTimeout(timer);
-  }, [toast]);
 
   function requestLogin(onSuccess?: () => void, options?: { preservePlayback: boolean }) {
     if (currentProfile()) return onSuccess?.();
     if (pending.current) return;
     history.pushState({ ...history.state, login: true }, "");
     pending.current = { trigger: document.activeElement, onSuccess, session: sessionVersion(), ...options };
-    setToast(undefined);
+    notify("");
     setLogin(pending.current);
   }
 
   function logOut() {
-    setToast(undefined);
+    notify("");
     signOut();
   }
 
@@ -139,12 +135,12 @@ export function AccountProvider({ children }: { children: ReactNode }) {
     <LoginSheet backStep={backStep} close={() => close()} complete={complete} />
   </div>;
   return (
-    <Account.Provider value={{ profile, requestLogin, logOut, saveProfile: updateProfile, notify }}>
+    <Account.Provider value={{ profile, loggingIn: !!login, requestLogin, logOut, saveProfile: updateProfile, notify }}>
       <div style={{ display: "contents" }} inert={(!!login || layers.length > 0) && !fullscreen}>{children}</div>
       <HubLayers login={!!login} />
       <PushNotice />
       {fullscreen ? createPortal(overlay, fullscreen) : overlay}
-      {toast && <div className="account-toast" role="status">{toast.message}</div>}
+      {fullscreen && toast ? createPortal(toast, fullscreen) : toast}
     </Account.Provider>
   );
 }

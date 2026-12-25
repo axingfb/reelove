@@ -1,7 +1,8 @@
 import { useEffect, useEffectEvent, useImperativeHandle, useLayoutEffect, useRef, useState, type KeyboardEvent, type Ref } from "react";
 import { CaretDownIcon, CaretLeftIcon, SpinnerGapIcon, XCircleIcon, XIcon } from "@phosphor-icons/react";
 import { countries, Countries } from "./Countries";
-import { verification, type Credential, type Provider } from "./demo";
+import type { Credential, Provider } from "./demo";
+import { appConfig } from "../app.config";
 import { providerChoice } from "./device";
 import { providerName, type Method } from "./identities";
 import { useHub } from "../hub/Hub";
@@ -21,7 +22,8 @@ export const providers: Record<Provider, string> = {
 };
 const params = new URLSearchParams(location.search);
 const sms = params.get("sms");
-const { length, code, resendSeconds, validSeconds } = verification;
+const { codeLength: length, resendSeconds, validSeconds, defaultDialCode } = appConfig.account;
+const code = appConfig.account.code.slice(0, length).padEnd(length, "0");
 
 // Cancel pending mock responses if the user backs out or closes the sheet.
 function useMockResponse(busy: boolean, respond: () => void) {
@@ -121,7 +123,7 @@ function CodeEntry({ challenge, resend, complete }: {
     }
   }
 
-  const message = error || (elapsed >= validSeconds ? "Code expired. Request a new code." : "");
+  const message = error || (expired ? "Code expired. Request a new code." : "");
   return (
     <div className="login-code">
       <h2 id="login-title">Enter verification code</h2>
@@ -165,7 +167,7 @@ function Agreement() {
 
 export function LoginSheet({ backStep, link, close, complete }: LoginProps) {
   const [step, setStep] = useState<Step>(link && link !== "Phone number" ? link : "phone");
-  const [country, setCountry] = useState(countries[0]);
+  const [country, setCountry] = useState(() => countries.find(item => item.dial === defaultDialCode) ?? countries[0]);
   const [number, setNumber] = useState("");
   const [error, setError] = useState("");
   const [challenge, setChallenge] = useState<Challenge>();

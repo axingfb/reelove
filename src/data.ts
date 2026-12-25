@@ -1,3 +1,4 @@
+import { appConfig } from "./app.config";
 import { additions } from "./additions";
 
 export type Drama = {
@@ -19,7 +20,6 @@ export const genres: string[] = [
   "All", "Romance", "Revenge", "Fantasy", "Thriller", "Family", "Action", "Historical", "Rom-com", "Crime",
 ];
 
-// The catalog order is the local Trending selection.
 export const dramas: Drama[] = [
   {
     id: "vow", title: "The Last Vow", genre: "Romance", episodes: 12, views: "1.28M", ongoing: true,
@@ -114,6 +114,14 @@ export const dramas: Drama[] = [
   ...additions,
 ];
 
+for (const drama of dramas) {
+  const seasons = appConfig.seriesDetails[drama.id]?.seasons;
+  if (seasons?.length) {
+    drama.episodes = seasons.reduce((total, s) => total + s.count, 0);
+    drama.ongoing = seasons[seasons.length - 1].ongoing;
+  }
+}
+
 export const catalog = Object.fromEntries(dramas.map(drama => [drama.id, drama]));
 // This sample release is also reachable from its clean episode link.
 const params = new URLSearchParams(location.search);
@@ -121,14 +129,16 @@ export const sharedRelease = params.get("share") === "episode" &&
   params.get("drama") === "vow" && params.get("ep") === "13";
 if (params.get("demo") === "new-round" || sharedRelease) catalog.vow.episodes = 13;
 
+const { rankings, snapshot, trendingLimit } = appConfig.explore;
+const newestFirst = (a: Drama, b: Drama) => b.premiered.localeCompare(a.premiered);
+const ranked = dramas.filter(drama => snapshot[drama.id]);
 export const collections = {
-  Trending: dramas,
-  New: [...dramas].sort((a, b) => b.premiered.localeCompare(a.premiered)),
-  Completed: dramas.filter(drama => !drama.ongoing && !drama.unavailable?.length),
+  Trending: [...ranked].sort((a, b) => snapshot[b.id].viewers - snapshot[a.id].viewers).slice(0, trendingLimit),
+  New: [...dramas].sort(newestFirst),
 };
 
-export type Category = keyof typeof collections;
-export const categories = Object.keys(collections) as Category[];
+export type Category = keyof typeof collections | "Most Boosted";
+export const categories: Category[] = [...rankings, "New"];
 
 export function episodeCount(drama: Drama) {
   return drama.ongoing ? `Up to Ep ${drama.episodes}` : `${drama.episodes} episodes`;

@@ -23,6 +23,14 @@ export default defineConfig(async ({ command }) => {
     },
     build: { copyPublicDir: false },
     plugins: [react(), {
+      name: "shortdrama-config",
+      handleHotUpdate({ file, server }) {
+        if (file !== resolve(server.config.root, "src/app.config.ts")) return;
+        // Recreate the catalog, demo seeds and decoder defaults together.
+        server.ws.send({ type: "full-reload" });
+        return [];
+      },
+    }, {
       name: "shortdrama-requirements",
       configureServer(server) {
         const file = resolve(server.config.root, filename);

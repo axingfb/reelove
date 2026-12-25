@@ -1,6 +1,9 @@
+import { appConfig } from "../app.config";
+
 // Social records travel with the same library as history and saves. Optional
 // fields let libraries created before interactions were added load unchanged.
 type Vote = { showId: string; at: number };
+export type BoostVote = Vote & { count?: number; byHour?: Record<number, number> };
 export type Like = Vote & { episode: number };
 export type Post = {
   id: string;
@@ -17,10 +20,10 @@ export type Post = {
   deleted?: boolean;
 };
 export type Social = {
+  following?: string[];
   likes?: Like[];
-  boosts?: Vote[];
-  boostedBefore?: boolean;
-  requests?: (Vote & { round: number })[];
+  boosts?: BoostVote[];
+  requests?: (Vote & { season?: number; round: number })[];
   shares?: Record<string, number>;
   posts?: Post[];
   blocked?: string[];
@@ -30,10 +33,14 @@ export type Social = {
 const now = Date.now();
 const minute = 60_000;
 export function guestSocial(demo: string | null): Social | undefined {
+  if (demo === "following" || demo === "following-empty") {
+    return { following: [...appConfig.social.followingPreviews[demo]] };
+  }
   if (demo === "social" || demo === "requested" || demo === "new-round") {
     return {
+      following: demo === "social" ? [...appConfig.social.demoFollowing] : [],
       likes: [8, 5].map(episode => ({ showId: "vow", episode, at: now - (10 - episode) * minute })),
-      boosts: [{ showId: "vow", at: now - 3 * minute }], boostedBefore: true,
+      boosts: [{ showId: "vow", at: now - 3 * minute }],
       requests: [{ showId: "vow", round: 12, at: now - 4 * minute }],
     };
   }
@@ -41,7 +48,7 @@ export function guestSocial(demo: string | null): Social | undefined {
 
 export const vipSocial: Social = {
   likes: [{ showId: "manila", episode: 1, at: now - 18 * minute }],
-  boosts: [{ showId: "moon", at: now - 14 * minute }], boostedBefore: true,
+  boosts: [{ showId: "moon", at: now - 14 * minute }],
   posts: [
     { id: "ax-pending", thread: "vow:8", showId: "vow", episode: 8, createdAt: now - 4 * minute,
       text: "I think Mara recognized the paper before she even opened the envelope.", review: true },

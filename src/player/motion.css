@@ -1,0 +1,22 @@
+.player-host > article { translate: 0 var(--drag, 0%); }
+.player-host .adjacent, .outgoing {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+.player-host .adjacent { translate: 0 calc(var(--drag, 0%) + 100%); }
+.player-host .adjacent.previous { translate: 0 calc(var(--drag, 0%) - 100%); }
+.outgoing:empty { display: none; }
+.player-host:is([data-slide="open"], [data-slide="return"]) { overflow: visible; }
+.player-host[data-slide] > article { pointer-events: none; }
+.player-host[data-slide] > article button:enabled { pointer-events: none; }
+#root:has(.player-host[data-slide="open"]):not(:has(.expanded)) .bottom-nav {
+  display: grid;
+  position: absolute;
+  inset: auto 0 0;
+  pointer-events: none;
+}
+#root:has(.player-host[data-slide="return"]) .bottom-nav {
+  display: grid;
+  pointer-events: none;
+}

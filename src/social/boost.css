@@ -1,0 +1,40 @@
+.series-boost {
+  position: relative;
+  touch-action: manipulation;
+  overflow: visible;
+  user-select: none;
+  -webkit-user-select: none;
+}
+.boost-particles { display: contents; }
+.boost-particles svg, .boost-combo {
+  pointer-events: none;
+  position: absolute;
+  bottom: 85%;
+  left: 50%;
+  translate: -50% 0;
+  z-index: 1;
+}
+.boost-particles svg { opacity: 0; color: var(--accent); }
+.boost-particles svg:nth-child(even) { color: #ffcb79; }
+.boost-combo {
+  bottom: calc(100% + 6px);
+  color: white;
+  background: var(--accent);
+  padding: 4px 10px;
+  font: italic 800 15px/18px var(--font);
+  font-variant-numeric: tabular-nums;
+  text-shadow: none;
+  border-radius: 16px;
+}
+.actions .boost-combo {
+  inset: 50% calc(100% + 4px) auto auto;
+  translate: 0 -50%;
+}
+.actions .series-boost[data-boosted] > svg { color: var(--accent); }
+@media (prefers-reduced-motion: no-preference) {
+  .boost-combo { animation: boost-pop .23s ease-out; }
+  @keyframes boost-pop {
+    from { scale: .85; }
+    50% { scale: 1.15; }
+  }
+}

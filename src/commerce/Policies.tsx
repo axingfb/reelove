@@ -1,4 +1,5 @@
 import { HubPage } from "../hub/Hub";
+import { benefitSummary, planDuration, vip } from "./config";
 
 function Policy({ title, sections }: { title: string; sections: [string, string][] }) {
   return (
@@ -14,8 +15,8 @@ function Policy({ title, sections }: { title: string; sections: [string, string]
 
 export function MembershipTerms() {
   return <Policy title="VIP membership terms" sections={[
-    ["Monthly VIP", "Every episode is free to watch. VIP adds ad-free viewing, a badge beside your comments and an exclusive avatar frame."],
-    ["One-time payment", "Each purchase adds one month. Your membership starts when payment succeeds. If you already have VIP, the new month starts when your current membership ends."],
+    [vip.name, `Every episode is free to watch. Member benefits include ${benefitSummary}.`],
+    ["One-time payment", `Each purchase adds ${planDuration()}. Your membership starts when payment succeeds. If you already have VIP, the new term starts when your current membership ends.`],
     ["When VIP expires", "Your membership ends automatically on the expiry date. You keep your profile, watch history and saved dramas. You can renew whenever you like."],
     ["Your account", "Use the same ShortDrama account to access VIP across devices. To check a payment, open Purchases in Me and select the order."],
   ]} />;

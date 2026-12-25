@@ -5,7 +5,7 @@ import { Cover } from "../components";
 import { catalog } from "../data";
 import { HubPage, useHub } from "../hub/Hub";
 import { copyText } from "../social/shareLinks";
-import { formatDate, formatTime, gifts, vip, type Order } from "./config";
+import { formatDate, formatTime, gifts, orderName, planDuration, type Order } from "./config";
 import { refreshOrder, useOrders } from "./model";
 import { RefundPolicy } from "./Policies";
 import { useCommerce } from "./routes";
@@ -18,7 +18,7 @@ function OrderSummary({ order, detail }: { order: Order; detail?: boolean }) {
       {gift ? <img src={gift.image} alt="" className="order-icon" /> :
         <span className="order-icon"><CrownSimpleIcon size={28} weight="fill" /></span>}
       <span className="order-item">
-        <strong>{gift ? gift.name : vip.name}</strong>
+        <strong>{orderName(order)}</strong>
         {detail ? <span>{gift ? "Gift" : "Membership"}</span> : <>
           {order.kind === "tip" && <span>{catalog[order.showId].title}</span>}
           <time dateTime={new Date(order.createdAt).toISOString()}>{formatTime(order.createdAt)}</time>
@@ -156,7 +156,7 @@ export function PurchaseDetails({ id }: { id: string }) {
         <section>
           <h3>Membership</h3>
           <dl className="order-fields">
-            <Field label="Duration">1 month</Field>
+            <Field label="Duration">{planDuration(order.months ?? 1)}</Field>
             {order.startsAt && <Field label={refunded ? "Original start" : "Effective from"}>{formatTime(order.startsAt)}</Field>}
             {order.expiresAt && <Field label={refunded ? "Original expiry" : order.expiresAt <= Date.now() ? "Expired" : "Expiry date"}>
               {formatDate(order.expiresAt)}

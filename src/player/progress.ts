@@ -1,7 +1,7 @@
 import { catalog, timestamp, type Drama } from "../data";
-import { currentLibrary, sessionVersion, subscribe, updateLibrary } from "../auth/device";
+import { currentLibrary, participants, sessionVersion, subscribe, updateLibrary } from "../auth/device";
 import type { Progress } from "../auth/demo";
-import { clipEntry, showFor, type Entry, type Recommendation, type Show } from "./config";
+import { clipEntry, feed, showFor, type Entry, type Show } from "./config";
 
 export { subscribe };
 export type { Progress };
@@ -31,7 +31,13 @@ export function deleteHistory(ids: string[]) {
     versions.set(id, ++serial);
     feedPositions.delete(id);
   }
-  updateLibrary({ history: watchHistory().filter(item => !ids.includes(item.drama.id)) });
+  const state = currentLibrary().discovery;
+  const discovery = state && {
+    clips: state.clips.filter(id => !ids.includes(id)),
+    last: state.last && !ids.includes(state.last.id) ? state.last : undefined,
+    runs: Object.fromEntries(Object.entries(state.runs ?? {}).filter(([id]) => !ids.includes(id))),
+  };
+  updateLibrary({ history: watchHistory().filter(item => !ids.includes(item.drama.id)), discovery });
 }
 
 export function toggleSaved(id: string) {
@@ -52,8 +58,11 @@ export function toggleSaved(id: string) {
   };
 }
 
-export function feedEntry(show: Recommendation): Entry {
-  return feedPositions.get(show.id) ?? clipEntry(show);
+export function feedEntry(show: Show): Entry {
+  const position = feedPositions.get(show.id);
+  if (position) return position;
+  const clip = feed.find(item => item.id === show.id);
+  return clip ? clipEntry(clip) : resumeEntry(show);
 }
 
 function finishedSeries(item: Progress) {
@@ -81,44 +90,59 @@ export function detailPlayback(drama: Drama) {
   const entry = resumeEntry(showFor(drama));
   const finished = progress && finishedSeries(progress);
   const replay = finished && !drama.ongoing;
-  const caughtUp = finished && drama.ongoing;
   const unavailable = drama.unavailable?.includes(entry.episode);
   const lastEnded = progress && progress.episode === drama.episodes && progress.seconds >= progress.duration;
-  return {
-    progress, entry, caughtUp,
-    showDetails: lastEnded || unavailable,
-    label: !progress ? "Watch from Ep 1" : replay ? "Watch Again"
-      : caughtUp ? `Replay Ep ${entry.episode}` : `Resume Ep ${entry.episode}`,
-    restart: !!progress && !replay,
-  };
+  return { entry, replay, showDetails: lastEnded || unavailable };
 }
 
-export function remember(entry: Entry, seconds: number, duration: number, preview: boolean, version: number) {
+const compactViews = new Intl.NumberFormat("en-US", { notation: "compact", maximumFractionDigits: 2 });
+export function seriesViews(drama: Drama) {
+  const extra = participants().reduce((n, p) => n + (p.seriesViews?.[drama.id] ?? 0), 0);
+  const base = parseFloat(drama.views) * (drama.views.endsWith("M") ? 1e6 : drama.views.endsWith("K") ? 1e3 : 1);
+  return compactViews.format(base + extra);
+}
+
+export function remember(entry: Entry, seconds: number, duration: number, preview: boolean, version: number, newView = false) {
   const { show, episode } = entry;
   // A paused decoder can still deliver timeupdate or cleanup after deletion.
   if (version !== progressVersion(show.id)) return;
   const previewUntil = preview ? entry.previewUntil : undefined;
   feedPositions.set(show.id, { show, episode, seconds, previewUntil, discussion: entry.discussion });
-  if (preview) return;
+  const discovery = currentLibrary().discovery ?? { clips: [] };
+  if (preview) {
+    // Keep clip impressions separate from episode progress. Only the first
+    // frame of a new title needs to update the per-account recency list.
+    if (discovery.clips[0] !== show.id) {
+      const clips = [show.id, ...discovery.clips.filter(id => id !== show.id)];
+      updateLibrary({ discovery: { ...discovery, clips } });
+    }
+    return;
+  }
 
   const previous = progressFor(show);
   const watched = previous?.watched ?? [];
   const completed = previous?.completed ?? [];
   const ended = seconds >= duration;
   let saved = savedDramas();
-  let alerts = currentLibrary().alerts;
-  // Both collections acknowledge a release independently of history. Clearing
-  // progress or removing one of the two records must not affect the other.
   if (ended && episode === show.episodes) {
     const acknowledge = <T extends { id: string; released: number }>(item: T) =>
       item.id === show.id && item.released < episode ? { ...item, released: episode } : item;
     saved = saved.map(acknowledge);
-    alerts = alerts?.map(acknowledge);
   }
   const latest = {
     drama: catalog[show.id], episode, seconds, duration, watchedAt: Date.now(),
+    positions: { ...previous?.positions, ...(previous && { [previous.episode]: previous.seconds }), [episode]: seconds },
+    caughtUpAt: ended && episode === show.episodes ? episode : previous?.caughtUpAt,
     watched: watched.includes(episode) ? watched : [...watched, episode],
     completed: !ended || completed.includes(episode) ? completed : [...completed, episode],
   };
-  updateLibrary({ history: [latest, ...watchHistory().filter(item => item !== previous)], saved, alerts });
+  const last = discovery.last;
+  const interrupted = last && !ended && (last.id !== show.id || episode !== last.episode + 1);
+  const clips = discovery.clips.filter(id => id !== show.id);
+  updateLibrary({
+    ...(newView && { seriesViews: { ...currentLibrary().seriesViews,
+      [show.id]: (currentLibrary().seriesViews?.[show.id] ?? 0) + 1 } }),
+    history: [latest, ...watchHistory().filter(item => item !== previous)], saved,
+    discovery: { ...discovery, clips, last: interrupted ? undefined : last },
+  });
 }

@@ -1,0 +1,25 @@
+.flip-count { font-variant-numeric: tabular-nums; font-weight: inherit; white-space: nowrap; }
+.flip-count i { position: relative; display: inline-block; font-style: normal; }
+@media (prefers-reduced-motion: no-preference) {
+  .flip-count i[data-before] { animation: flip-base .38s; text-shadow: none; }
+  .flip-count i[data-before]::before, .flip-count i[data-before]::after {
+    position: absolute;
+    inset: 0;
+    color: white;
+    text-shadow: var(--shadow);
+    pointer-events: none;
+    opacity: 0;
+    backface-visibility: hidden;
+  }
+  .flip-count i[data-before]::before { content: attr(data-before); animation: fold-up .18s ease-in; }
+  .flip-count i[data-before]::after { content: attr(data-after); animation: unfold .2s .18s ease-out; }
+}
+@keyframes flip-base { from, to { color: transparent; } }
+@keyframes fold-up {
+  from { opacity: 1; transform: perspective(170px) rotateX(0); }
+  to { opacity: .55; transform: perspective(170px) rotateX(-90deg); }
+}
+@keyframes unfold {
+  from { opacity: .6; transform: perspective(170px) rotateX(90deg); color: #ff87aa; }
+  to { opacity: 1; transform: perspective(170px) rotateX(0); }
+}

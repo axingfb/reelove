@@ -6,19 +6,21 @@ import { IconButton, ListRow, PageHeader } from "../components";
 import { BottomSheet } from "../player/EpisodeSheet";
 import { VipCard } from "../VipCard";
 import { useAccount } from "./Account";
-import { nicknameLimit, type Profile } from "./demo";
+import type { Profile } from "./demo";
+import { appConfig } from "../app.config";
 import { navigationVersion } from "./device";
 import { MyActivity, type ActivityPage } from "../social/MyActivity";
 import { copyText } from "../social/shareLinks";
-import { Alerts } from "../alerts/Alerts";
+import { Following } from "../details/Actors";
 import { Help, Inbox, Settings } from "../hub/screens";
 import { useUnread } from "../support/model";
 import { useHub } from "../hub/Hub";
 import { useCommerce } from "../commerce/routes";
 import "./me.css";
 
+const { nicknameLimit } = appConfig.account;
 const menu = [
-  ["My comments", "My likes", "Episode alerts"],
+  ["My comments", "My likes", "Following"],
   ["Purchases", "Help & feedback", "Settings"],
 ];
 type Page = "Edit Profile";
@@ -196,7 +198,7 @@ export function Me({ explore }: { explore: () => void }) {
   const login = () => requestLogin();
   const edit = profile ? () => open("Edit Profile") : login;
   function action(label: string) {
-    if (label === "Episode alerts") return () => push(<Alerts />);
+    if (label === "Following") return () => push(<Following />);
     if (label === "Help & feedback") return () => push(<Help />);
     if (label === "Settings") return () => push(<Settings />);
     if (label === "My comments" || label === "My likes") return () => open(label);

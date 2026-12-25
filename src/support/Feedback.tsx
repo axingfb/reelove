@@ -1,6 +1,8 @@
 import { useRef, useState, type FormEvent } from "react";
 import { CaretDownIcon, ChatTeardropTextIcon, PlusIcon, XCircleIcon } from "@phosphor-icons/react";
 import { useAccount } from "../auth/Account";
+import { appConfig } from "../app.config";
+import { vip } from "../commerce/config";
 import { Cover } from "../components";
 import { catalog } from "../data";
 import { HubPage, useHub } from "../hub/Hub";
@@ -30,14 +32,14 @@ function Source({ context }: { context: CommentContext }) {
 function PurchaseSource({ purchase }: { purchase: PurchaseContext }) {
   return (
     <div className="feedback-source">
-      <div>{purchase.kind === "vip" ? "Monthly VIP" : "Tip"} · ₱{purchase.amount} · {purchase.method}
+      <div>{purchase.kind === "vip" ? purchase.productName ?? vip.name : "Tip"} · ₱{purchase.amount} · {purchase.method}
         <p>Order ID {purchase.id}</p>
       </div>
     </div>
   );
 }
 
-const maxImages = 3;
+const { maxImages } = appConfig.support;
 
 // Fit a local preview into the browser demo store without retaining file metadata.
 async function loadImage(file: File) {
@@ -96,7 +98,7 @@ export function FeedbackForm({ context, purchase }: { context?: CommentContext; 
     const valid = loaded.flatMap(result => result.status === "fulfilled" ? [result.value] : []);
     setImages(current => [...current, ...valid]);
     if (valid.length < loaded.length) notify("Couldn’t open an image. Choose another file.");
-    else if (files.length > available) notify("You can attach up to 3 screenshots.");
+    else if (files.length > available) notify(`You can attach up to ${maxImages} ${maxImages === 1 ? "screenshot" : "screenshots"}.`);
   }
 
   function submit(event: FormEvent<HTMLFormElement>) {

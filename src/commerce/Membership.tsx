@@ -3,7 +3,7 @@ import { MonitorPlayIcon } from "@phosphor-icons/react";
 import { useAccount } from "../auth/Account";
 import { HubPage, useHub } from "../hub/Hub";
 import { Avatar } from "../social/Comments";
-import { formatDate, platform, vip } from "./config";
+import { formatDate, planDuration, platform, vip } from "./config";
 import { restorePurchases, useMembership } from "./model";
 import { MembershipTerms, RefundPolicy } from "./Policies";
 import { Purchases } from "./Purchases";
@@ -94,15 +94,17 @@ export function Membership() {
       </div>
       <h3>Member benefits</h3>
       <ul className="membership-benefits">
-        <li><MonitorPlayIcon size={31} weight="duotone" />
-          <div><strong>Ad-free viewing</strong><p>Enjoy your dramas without ads.</p></div></li>
-        <li><span className="vip-badge">VIP</span>
-          <div><strong>VIP comment badge</strong><p>Stand out in the comments.</p></div></li>
-        <li><Avatar author={{ ...profile, expires: formatDate(nextExpiry) }} />
-          <div><strong>Exclusive avatar frame</strong><p>Show off your VIP status.</p></div></li>
+        {vip.benefits.map(({ icon, title, description }) => (
+          <li key={icon}>
+            {icon === "ads" ? <MonitorPlayIcon size={31} weight="duotone" /> :
+              icon === "badge" ? <span className="vip-badge">VIP</span> :
+                <Avatar author={{ ...profile, expires: formatDate(nextExpiry) }} />}
+            <div><strong>{title}</strong><p>{description}</p></div>
+          </li>
+        ))}
       </ul>
       <section className="membership-plan">
-        <div><h3>{vip.name}</h3><span><strong>₱{vip.price}</strong> / month</span></div>
+        <div><h3>{vip.name}</h3><span><strong>₱{vip.price}</strong> / {vip.months === 1 ? "month" : planDuration()}</span></div>
         <p>One-time payment · No auto-renewal</p>
         <div>New expiry date<span>{formatDate(nextExpiry)}</span></div>
       </section>

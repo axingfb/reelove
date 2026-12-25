@@ -5,7 +5,7 @@ import { catalog } from "../data";
 import { useHub } from "../hub/Hub";
 import { BottomSheet } from "../player/EpisodeSheet";
 import {
-  feeNote, formatDate, formatTime, gifts, partnerFor, platform, vip, type Method, type Order, type Product,
+  benefitSummary, feeNote, formatDate, formatTime, gifts, orderName, partnerFor, platform, vip, type Method, type Order, type Product,
 } from "./config";
 import { authorizeOrder, cancelOrder, createOrder, useMembership, useOrders } from "./model";
 import { RefundPolicy } from "./Policies";
@@ -25,6 +25,7 @@ const initialMethod: Method = platform === "ios" ? "Apple In-App Purchase" : pla
 
 type Props = {
   product: Product;
+  fromPlayer: boolean;
   close: () => void;
   success: (order: Order) => void;
   details: (order: Order) => void;
@@ -41,7 +42,7 @@ function VipSummary() {
       <span className="payment-crown"><CrownSimpleIcon size={30} weight="fill" /></span>
       <div>
         <h3>{vip.name}</h3>
-        <p>Ad-free viewing, VIP comment badge and exclusive avatar frame</p>
+        <p>{benefitSummary}</p>
       </div>
     </div>
     <div className="payment-line">Starts<strong>{formatTime(startsAt)}</strong></div>
@@ -122,7 +123,7 @@ function Authorization({ order, authorize, cancel }: {
   const { method } = order;
   const wallet = method === "GCash" || method === "Maya";
   const title = wallet ? method : method === "Google Play" ? "Google Play Billing" : "Apple In-App Purchase";
-  const name = order.kind === "vip" ? vip.name : gifts[order.gift].name + " · " + catalog[order.showId].title;
+  const name = orderName(order) + (order.kind === "tip" ? " · " + catalog[order.showId].title : "");
   const actions = (
     <footer>
       <button className="payment-primary" disabled={!ready} onClick={authorize}>
@@ -158,7 +159,7 @@ function Authorization({ order, authorize, cancel }: {
   );
 }
 
-function Result({ order, retry, close, details, success }: Omit<Props, "product"> & { order: Order; retry: () => void }) {
+function Result({ order, fromPlayer, retry, close, details, success }: Omit<Props, "product"> & { order: Order; retry: () => void }) {
   const failed = order.status === "Failed";
   const title = failed ? "Payment failed" : "Payment processing";
   const exit = failed ? close : () => success(order);
@@ -171,7 +172,7 @@ function Result({ order, retry, close, details, success }: Omit<Props, "product"
       </div>
       <footer>
         <button className="payment-primary" onClick={failed ? retry : exit}>
-          {failed ? "Try again" : order.kind === "tip" ? "Continue watching" : "Back"}
+          {failed ? "Try again" : fromPlayer || order.kind === "tip" ? "Continue watching" : "Back"}
         </button>
         <button className="payment-secondary" onClick={failed ? close : () => details(order)}>
           {failed ? "Cancel" : "View purchase"}
@@ -183,7 +184,7 @@ function Result({ order, retry, close, details, success }: Omit<Props, "product"
 
 type Step = { name: "confirm" } | { name: "authorize"; order: Order } | { name: "checking" } | { name: "result"; order: Order };
 
-export function Checkout({ product, close, success, details }: Props) {
+export function Checkout({ product, fromPlayer, close, success, details }: Props) {
   const [method, setMethod] = useState(initialMethod);
   const [step, setStep] = useState<Step>({ name: "confirm" });
   const pending = useRef<Order>(undefined);
@@ -246,7 +247,7 @@ export function Checkout({ product, close, success, details }: Props) {
       <SpinnerGapIcon size={31} />Checking payment…
     </div>
   );
-  if (step.name === "result") return <Result order={step.order} close={close} details={details} success={success}
+  if (step.name === "result") return <Result order={step.order} fromPlayer={fromPlayer} close={close} details={details} success={success}
     retry={() => setStep({ name: "confirm" })} />;
   if (step.name === "authorize") return <Authorization order={step.order} authorize={authorize} cancel={cancel} />;
   return <Confirm product={product} close={close} method={method} select={setMethod} pay={pay} />;

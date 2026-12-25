@@ -1,15 +1,18 @@
-import { useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent, type PointerEvent, type ReactNode } from "react";
-import { CheckIcon, PlayIcon, XIcon } from "@phosphor-icons/react";
+import { useToast } from "../Toast";
+import { useLayoutEffect, useRef, useState, type KeyboardEvent, type PointerEvent, type ReactNode } from "react";
+import { CaretRightIcon, CheckIcon, EqualizerIcon, XIcon } from "@phosphor-icons/react";
+import { appConfig } from "../app.config";
+import { seasonsFor } from "../details/series";
 import { Cover } from "../components";
 import type { Drama } from "../data";
-import { RequestButton } from "../social/RequestButton";
-import { AlertButton } from "../alerts/Alerts";
 import "./EpisodeSheet.css";
 
 type SheetProps = {
   label: string;
   onClose: () => void;
   className?: string;
+  focusPanel?: boolean;
+  feedback?: ReactNode;
   children: ReactNode;
 };
 
@@ -23,13 +26,15 @@ type Drag = {
   pull: number;
 };
 
-export function BottomSheet({ label, onClose, className = "", children }: SheetProps) {
+export function BottomSheet({ label, onClose, className = "", focusPanel, feedback, children }: SheetProps) {
   const sheet = useRef<HTMLDivElement>(null);
   const drag = useRef<Drag>(null);
 
   useLayoutEffect(() => {
     const trigger = document.activeElement;
-    sheet.current!.querySelector<HTMLButtonElement>("button:enabled")?.focus({ preventScroll: true });
+    const panel = sheet.current!;
+    const initial = focusPanel ? panel : panel.querySelector<HTMLButtonElement>("button:enabled");
+    initial?.focus({ preventScroll: true });
     return () => {
       if (trigger instanceof HTMLElement) trigger.focus({ preventScroll: true });
     };
@@ -87,6 +92,7 @@ export function BottomSheet({ label, onClose, className = "", children }: SheetP
     <div className="episode-overlay" onPointerDown={begin} onPointerMove={move} onPointerUp={finish}
       onPointerCancel={finish} onWheel={event => event.stopPropagation()} onClick={event => event.stopPropagation()}
       onLostPointerCapture={event => { if (event.target === event.currentTarget) finish(event); }}>
+      {feedback}
       <div className="episode-scrim" aria-hidden="true" onClick={onClose} />
       <div className={`episode-sheet ${className}`} ref={sheet} role="dialog" aria-modal="true" aria-label={label}
         tabIndex={-1} onKeyDown={keepFocus}>
@@ -102,30 +108,40 @@ type GridProps = {
   watched: readonly number[];
   onSelect: (episode: number) => void;
   onUnavailable: (episode: number) => void;
-  scrollable?: boolean;
 };
 
-const groupSize = 30;
+const groupSize = Math.max(1, Math.floor(appConfig.library.episodeGroupSize));
 
-export function EpisodeGrid({ drama, episode, watched, onSelect, onUnavailable, scrollable }: GridProps) {
+function EpisodeGrid({ drama, episode, watched, onSelect, onUnavailable }: GridProps) {
   const [group, setGroup] = useState(() => Math.floor(((episode ?? 1) - 1) / groupSize));
   const groups = Array.from({ length: Math.ceil(drama.episodes / groupSize) }, (_, i) => ({
     start: i * groupSize + 1, end: Math.min((i + 1) * groupSize, drama.episodes),
   }));
   const { start, end } = groups[group];
   const grid = useRef<HTMLDivElement>(null);
+  const ranges = useRef<HTMLDivElement>(null);
 
   useLayoutEffect(() => {
-    if (!scrollable) return;
+    const selected = ranges.current?.querySelector<HTMLElement>('[aria-pressed="true"]');
+    if (ranges.current && selected) {
+      ranges.current.scrollTop = selected.offsetTop - (ranges.current.clientHeight - selected.offsetHeight) / 2;
+    }
     const list = grid.current!;
     const current = list.querySelector<HTMLElement>("[aria-current]");
-    list.scrollTop = current ? current.offsetTop - (list.clientHeight - current.offsetHeight) / 2 : 0;
-  }, [group, scrollable]);
+    const align = () => {
+      list.scrollTop = current ? current.offsetTop - (list.clientHeight - current.offsetHeight) / 2 : 0;
+    };
+    align();
+    const observer = new ResizeObserver(align);
+    observer.observe(list);
+    return () => observer.disconnect();
+  }, [group, episode]);
 
   return (
     <>
       {groups.length > 1 &&
-        <div className="episode-groups" role="group" aria-label="Episode ranges">
+        <div ref={ranges} className="episode-groups sheet-scroll"
+          role="group" aria-label="Episode ranges">
           {groups.map(({ start, end }, index) =>
             <button key={start} aria-pressed={index === group} onClick={() => setGroup(index)}>
               {start}–{end}
@@ -133,7 +149,7 @@ export function EpisodeGrid({ drama, episode, watched, onSelect, onUnavailable, 
           )}
         </div>
       }
-      <div className={scrollable ? "episode-grid sheet-scroll" : "episode-grid"} ref={grid}
+      <div className="episode-grid sheet-scroll" ref={grid}
         role="group" aria-label="Select episode">
         {Array.from({ length: end - start + 1 }, (_, i) => {
           const number = start + i;
@@ -145,9 +161,9 @@ export function EpisodeGrid({ drama, episode, watched, onSelect, onUnavailable, 
               data-unavailable={unavailable || undefined}
               aria-label={`Episode ${number}${unavailable ? ", unavailable" : seen ? ", watched" : ""}`}
               onClick={() => unavailable ? onUnavailable(number) : onSelect(number)}>
-              {current && <PlayIcon weight="fill" size={13} />}
               {number}
-              {seen && <CheckIcon weight="bold" size={11} />}
+              {current && <EqualizerIcon weight="fill" size={13} />}
+              {seen && <CheckIcon weight="bold" size={12} />}
             </button>
           );
         })}
@@ -156,47 +172,40 @@ export function EpisodeGrid({ drama, episode, watched, onSelect, onUnavailable, 
   );
 }
 
-type Props = Pick<GridProps, "drama" | "watched" | "onSelect"> & {
-  episode: number;
-  seconds: number;
+type Props = Omit<GridProps, "onUnavailable"> & {
   onClose: () => void;
-  onRestart: () => void;
-  onTip?: () => void;
-  onResume: () => void;
+  seasonIndex?: number;
+  onDetails?: () => void;
 };
 
-export function EpisodeSheet({ drama, episode, seconds, watched, onClose, onSelect, onRestart, onResume, onTip }: Props) {
-  const [unavailable, setUnavailable] = useState<number>();
-  useEffect(() => {
-    if (!unavailable) return;
-    const timeout = window.setTimeout(() => setUnavailable(undefined), 2000);
-    return () => window.clearTimeout(timeout);
-  }, [unavailable]);
+export function EpisodeSheet({ drama, episode, watched, onClose, onSelect, onDetails, seasonIndex }: Props) {
+  const seasons = seasonsFor(drama);
+  const [index, setIndex] = useState(seasonIndex ?? Math.max(0, seasons.findIndex(s => (episode ?? 1) <= s.end)));
+  const { start, end, count, ongoing } = seasons[index];
+  const offset = start - 1;
+  const { toast, notify } = useToast();
 
   return (
-    <BottomSheet label="Episodes" onClose={onClose} className={drama.episodes > groupSize ? "grouped" : ""}>
-      <div className="episode-details">
+    <BottomSheet feedback={toast} label="Episodes" onClose={onClose} focusPanel
+      className={drama.episodes <= 12 ? "episode-picker compact" : "episode-picker"}>
+      <header className="picker-header">
         <Cover drama={drama} />
         <div>
-          <h2>{drama.title}</h2>
-          <p>{drama.genre} · {drama.ongoing ? `Up to Ep ${drama.episodes}` : `${drama.episodes} episodes`}</p>
+          <h2>{onDetails ?
+            <button onClick={onDetails} aria-description="Drama details">
+              <span>{drama.title}</span><CaretRightIcon weight="bold" size={15} />
+            </button> : drama.title}</h2>
+          <p>{count} episodes · {ongoing ? "Ongoing" : "Completed"}</p>
         </div>
         <button aria-label="Close episodes" onClick={onClose}><XIcon size={21} /></button>
-      </div>
-      <div className="episode-shortcuts">
-        <button onClick={onRestart}>Watch from Ep 1</button>
-        {(seconds > 0 || watched.length > 0) && <button onClick={onResume}>Resume</button>}
-      </div>
-      <EpisodeGrid drama={drama} episode={episode} watched={watched} onSelect={onSelect}
-        onUnavailable={setUnavailable} scrollable />
-      {(drama.ongoing || onTip) && <div className="episode-extras">
-        {drama.ongoing && <>
-          <RequestButton drama={drama} />
-          <AlertButton drama={drama} />
-        </>}
-        {onTip && <button onClick={onTip}>Tip</button>}
-      </div>}
-      {unavailable && <div role="status" className="player-notice">Episode {unavailable} is unavailable.</div>}
+      </header>
+      {seasons.length === 1 ? <h3>Episodes</h3> :
+        <div className="series-seasons">{seasons.map((s, i) =>
+          <button key={s.start} aria-pressed={i === index} onClick={() => { setIndex(i); notify(""); }}>Season {s.number}</button>)}</div>}
+      <EpisodeGrid key={index} drama={{ ...drama, episodes: count, unavailable: drama.unavailable?.map(n => n - offset) }}
+        episode={episode && episode >= start && episode <= end ? episode - offset : undefined}
+        watched={watched.map(n => n - offset)} onSelect={n => onSelect(n + offset)}
+        onUnavailable={n => notify(`Episode ${n} is unavailable.`)} />
     </BottomSheet>
   );
 }

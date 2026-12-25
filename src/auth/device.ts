@@ -1,3 +1,4 @@
+import { appConfig } from "../app.config";
 import { formatDate, membership, sampleOrders, scenario, type Order } from "../commerce/config";
 import { catalog, sharedRelease } from "../data";
 import { demoAccounts, guestLibrary, type Library, type Profile, type Provider } from "./demo";
@@ -6,13 +7,15 @@ export { accountKey } from "./identities";
 
 type Member = { orders: Order[]; profile: Profile; library: Library; deletionRequested?: boolean };
 export type DeviceSettings = { permission: "default" | "denied" | "granted"; cacheMB: number };
-type Device = { guest: Library; members: Record<string, Member>; active: string | null; settings?: DeviceSettings; identities: Identities };
+type Device = { signedOut?: boolean; guest: Library; members: Record<string, Member>; active: string | null; settings?: DeviceSettings; identities: Identities };
 
 const url = new URL(location.href);
 const params = url.searchParams;
+const feedScene = scenario.demo?.startsWith("feed-") ? scenario.demo.slice(5)
+  : !scenario.demo && !params.has("share") ? appConfig.recommendations.firstScreen : "auto";
 const key = "shortdrama.device.v1";
 // Scenario links always start from their fixtures and leave normal playback alone.
-const preview = ["regular", "vip", "expired", "guest"].includes(scenario.profile ?? "") ||
+const preview = feedScene !== "auto" || ["regular", "vip", "expired", "guest"].includes(scenario.profile ?? "") ||
   ["demo", "sms", "auth", "permission", "episodes", "payment", "restore", "resolve"].some(name => params.has(name));
 const permission = params.get("permission") ?? (params.get("demo") === "push" ? "granted" : "default");
 const defaults: DeviceSettings = {
@@ -23,6 +26,10 @@ function syncExpiry(account: Member) {
   const { active, expiresAt } = membership(account.orders);
   const expires = active && expiresAt ? formatDate(expiresAt) : undefined;
   if (expires === account.profile.expires) return false;
+  // Entering or leaving an ad-free period starts both counters afresh.
+  if (account.library.advertising) {
+    account.library.advertising = { ...account.library.advertising, completed: 0, seen: [] };
+  }
   account.profile = { ...account.profile, expires };
   return true;
 }
@@ -38,12 +45,14 @@ function fresh(): Device {
     const vip = members.vip.library;
     vip.social = { ...vip.social, blocked: ["viewer-caloy"] };
   }
+  const guest = guestLibrary(feedScene === "new" ? "empty" : feedScene === "updates" ? "updates" : scenario.demo);
+  if (guest.history.length && (feedScene === "updates" || feedScene === "resume")) guest.history[0].sample = false;
   return {
-    guest: guestLibrary(params.get("demo")), members,
+    guest, members,
     identities: initialIdentities(Object.keys(members)),
     active: scenario.profile === "regular" ? "returning" :
       scenario.profile === "vip" || scenario.profile === "expired" || scenario.demo?.startsWith("comment-") ||
-      scenario.demo?.startsWith("refund-") ? "vip" : null,
+      scenario.demo?.startsWith("refund-") ? "vip" : preview ? null : appConfig.account.defaultMember,
   };
 }
 
@@ -53,10 +62,12 @@ function decode(value: string | null): Device {
       const saved: Device = JSON.parse(value, (name, item) => name === "drama" ? catalog[item] : item);
       if (saved.guest && saved.members && (!saved.active || saved.members[saved.active])) {
         saved.identities ??= initialIdentities(Object.keys(saved.members));
-        for (const [id, member] of Object.entries(saved.members)) {
+        for (const member of Object.values(saved.members)) {
           member.orders ??= sampleOrders(member.profile.id, member.profile.expires);
           syncExpiry(member);
-          member.library.alerts ??= demoAccounts[id]?.library?.alerts ?? [];
+        }
+        if (!saved.active && !saved.signedOut && saved.members[appConfig.account.defaultMember]) {
+          saved.active = appConfig.account.defaultMember;
         }
         return saved;
       }
@@ -96,8 +107,8 @@ export const sessionVersion = () => session;
 export const navigationVersion = () => navigation;
 export const socialVersion = () => socialRevision;
 export const participants = () => [
-  { profile: null, social: device.guest.social },
-  ...Object.values(device.members).map(account => ({ profile: account.profile, social: account.library.social })),
+  { profile: null, social: device.guest.social, seriesViews: device.guest.seriesViews },
+  ...Object.values(device.members).map(account => ({ profile: account.profile, social: account.library.social, seriesViews: account.library.seriesViews })),
 ];
 function member() {
   return device.active ? device.members[device.active] : null;
@@ -212,11 +223,12 @@ export function signIn(login: Login, expectedSession: number, preservePlayback =
     const localId = String(100000000 + Object.keys(device.members).length);
     const profile = demoAccounts[id]?.profile ?? { id: localId, name: "Viewer " + localId, avatar: null };
     // Support tickets, message read state and switches stay with the guest.
-    // History, saves, social interactions and alerts transfer exactly once.
+    // History, saves, social interactions and preferences transfer exactly once.
     const { support, preferences, ...library } = device.guest;
     device.members[id] = { profile, library, orders: [] };
     device.guest = { history: [], saved: [], support, preferences };
   }
+  device.signedOut = false;
   device.active = id;
   session++;
   if (!preservePlayback) navigation++;
@@ -226,6 +238,7 @@ export function signIn(login: Login, expectedSession: number, preservePlayback =
 }
 
 export function signOut() {
+  device.signedOut = true;
   device.active = null;
   session++;
   navigation++;

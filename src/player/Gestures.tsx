@@ -1,6 +1,11 @@
-import { useLayoutEffect, useRef, type PointerEvent, type ReactNode } from "react";
+import { useLayoutEffect, useRef, useState, type PointerEvent, type ReactNode } from "react";
 import { timestamp } from "../data";
 import type { usePlayback } from "./usePlayback";
+
+import { CaretDoubleDownIcon } from "@phosphor-icons/react";
+import { appConfig } from "../app.config";
+
+const { longPressMs, edgeRatio, pullDistance, holdSpeed } = appConfig.player;
 
 type Playback = ReturnType<typeof usePlayback>;
 
@@ -8,26 +13,55 @@ function rotated(element: HTMLElement) {
   return Boolean(element.closest(".player.expanded")) && matchMedia("(orientation: portrait)").matches;
 }
 
-type Gesture = { id: number; x: number; y: number; turned: boolean; moved: boolean; held: boolean; surface: boolean };
+type Gesture = { id: number; x: number; y: number; turned: boolean; moved: boolean; held: boolean; scale: number; surface: boolean };
 
-export function GestureView({ playback, onStep, onTap, clear, label, disabled, children }: {
+export function GestureView({ playback, onStep, onMenu, onLock, onDrag, onTap, clear, label, disabled, children }: {
   playback: Playback; onStep: (step: number) => void; onTap: () => void; clear: boolean; label: string;
+  onMenu: () => void; onLock: (rate: number) => void;
+  onDrag?: (distance: number) => void;
   disabled: boolean; children: ReactNode;
 }) {
+  const surfaceButton = useRef<HTMLButtonElement>(null);
+  // Pointer events handle taps. Suppress the synthetic touch click that
+  // would otherwise land on the newly opened sheet when the finger lifts.
+  useLayoutEffect(() => {
+    const surface = surfaceButton.current!;
+    const preventClick = (event: TouchEvent) => event.preventDefault();
+    surface.addEventListener("touchstart", preventClick, { passive: false });
+    return () => surface.removeEventListener("touchstart", preventClick);
+  }, []);
   const gesture = useRef<Gesture | null>(null);
   const longPress = useRef<number>(undefined);
   const tap = useRef<number>(undefined);
+
+  const [ready, setReady] = useState(false);
+  const restore = playback.rate === holdSpeed;
+  function pulled(g: Gesture, e: PointerEvent) {
+    return (g.turned ? g.x - e.clientX : e.clientY - g.y) / g.scale >= pullDistance;
+  }
 
   function cancelTap() {
     window.clearTimeout(tap.current);
     tap.current = undefined;
   }
 
-  useLayoutEffect(() => () => {
-    cancelTap();
-    window.clearTimeout(longPress.current);
-    gesture.current = null;
-  }, [disabled]);
+  useLayoutEffect(() => {
+    function interrupt() {
+      cancelTap();
+      window.clearTimeout(longPress.current);
+      const current = gesture.current;
+      gesture.current = null;
+      if (current?.held) playback.hold(false);
+      if (current?.moved) onDrag?.(0);
+    }
+    window.addEventListener("blur", interrupt);
+    document.addEventListener("visibilitychange", interrupt);
+    return () => {
+      interrupt();
+      window.removeEventListener("blur", interrupt);
+      document.removeEventListener("visibilitychange", interrupt);
+    };
+  }, [disabled, playback.phase === "ended" || playback.phase === "error"]);
 
   function start(event: PointerEvent<HTMLDivElement>) {
     if (!event.isPrimary || event.button !== 0) return;
@@ -36,22 +70,36 @@ export function GestureView({ playback, onStep, onTap, clear, label, disabled, c
     if (!surface) cancelTap();
     if (target.closest(".timeline")) return;
     if (surface) event.currentTarget.setPointerCapture(event.pointerId);
+    const bounds = surfaceButton.current!.getBoundingClientRect();
+    const turned = rotated(event.currentTarget);
     const current: Gesture = {
       id: event.pointerId, x: event.clientX, y: event.clientY, surface,
-      turned: rotated(event.currentTarget), moved: false, held: false,
+      turned, scale: (turned ? bounds.width : bounds.height) / surfaceButton.current!.offsetHeight, moved: false, held: false,
     };
     gesture.current = current;
     if (surface && !clear) {
+      const x = turned ? (event.clientY - bounds.top) / bounds.height : (event.clientX - bounds.left) / bounds.width;
       longPress.current = window.setTimeout(() => {
+        cancelTap();
+        if (x >= edgeRatio && x < 1 - edgeRatio) {
+          gesture.current = null;
+          onMenu();
+          return;
+        }
         current.held = true;
+        setReady(false);
         playback.hold(true);
-      }, 420);
+      }, longPressMs);
     }
   }
 
   function move(event: PointerEvent<HTMLDivElement>) {
     const current = gesture.current;
-    if (!current || current.id !== event.pointerId || current.held) return;
+    if (!current || current.id !== event.pointerId) return;
+    if (current.held) {
+      setReady(pulled(current, event));
+      return;
+    }
     const dx = event.clientX - current.x, dy = event.clientY - current.y;
     if (Math.hypot(dx, dy) > 9) {
       window.clearTimeout(longPress.current);
@@ -59,6 +107,10 @@ export function GestureView({ playback, onStep, onTap, clear, label, disabled, c
       // swipe does not also activate the button underneath the finger.
       if (!current.moved) event.currentTarget.setPointerCapture(event.pointerId);
       current.moved = true;
+    }
+    if (current.moved && onDrag) {
+      const distance = current.turned ? -dx : dy;
+      onDrag(Math.abs(distance) > Math.abs(current.turned ? dy : dx) ? distance : 0);
     }
   }
 
@@ -68,15 +120,23 @@ export function GestureView({ playback, onStep, onTap, clear, label, disabled, c
     gesture.current = null;
     window.clearTimeout(longPress.current);
     if (current.held) {
-      playback.hold(false);
+      if (playback.holding) {
+        playback.hold(false);
+        if (event.type === "pointerup" && pulled(current, event)) onLock(restore ? 1 : holdSpeed);
+      }
       return;
     }
-    if (event.type !== "pointerup") return;
+    if (event.type !== "pointerup") {
+      if (current.moved) onDrag?.(0);
+      return;
+    }
     const dx = event.clientX - current.x, dy = event.clientY - current.y;
     const distance = current.turned ? -dx : dy;
     if (Math.abs(distance) >= 38 && Math.abs(distance) > Math.abs(current.turned ? dy : dx)) {
       onStep(distance < 0 ? 1 : -1);
-    } else if (!current.moved && current.surface) {
+    } else if (current.moved) {
+      onDrag?.(0);
+    } else if (current.surface) {
       if (tap.current !== undefined) {
         cancelTap();
       } else if (clear || playback.phase === "blocked") {
@@ -92,8 +152,12 @@ export function GestureView({ playback, onStep, onTap, clear, label, disabled, c
     <div className="player-view" inert={disabled} onPointerDown={start} onPointerMove={move}
       onPointerUp={finish} onPointerCancel={finish} onContextMenu={event => event.preventDefault()}
       onLostPointerCapture={event => { if (event.target === event.currentTarget) finish(event); }}>
-      <button className="gesture-surface" aria-label={label} onClick={event => { if (!event.detail) onTap(); }} />
-      {children}
+      <button ref={surfaceButton} className="gesture-surface" aria-label={label} onClick={event => { if (!event.detail) onTap(); }} />
+      {playback.holding ?
+        <div className="hold-feedback" data-ready={ready}>
+          <CaretDoubleDownIcon weight="bold" size={18} />
+          {ready ? "Release" : "Pull down"} to {restore ? "return to 1x" : "lock " + holdSpeed + "x"}
+        </div> : children}
     </div>
   );
 }
